@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Small colour helpers used to derive a full palette from the colours an
+ * administrator picks in Admin → Appearance.
+ */
+class Color
+{
+    /**
+     * Normalise a hex colour to lowercase #rrggbb, or return the fallback.
+     */
+    public static function normalize(?string $value, ?string $fallback = null): ?string
+    {
+        $value = trim((string) $value);
+
+        if (preg_match('/^#([0-9a-fA-F]{3})$/', $value, $matches)) {
+            $short = strtolower($matches[1]);
+
+            return '#'.$short[0].$short[0].$short[1].$short[1].$short[2].$short[2];
+        }
+
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $value)) {
+            return strtolower($value);
+        }
+
+        return $fallback !== null ? self::normalize($fallback) : null;
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    public static function rgb(string $hex): array
+    {
+        $hex = ltrim((string) self::normalize($hex, '#000000'), '#');
+
+        return [
+            hexdec(substr($hex, 0, 2)),
+            hexdec(substr($hex, 2, 2)),
+            hexdec(substr($hex, 4, 2)),
+        ];
+    }
+
+    /**
+     * Mix two colours. $weight is the amount of $b in the result (0 to 1).
+     */
+    public static function mix(string $a, string $b, float $weight): string
+    {
+        $weight = max(0.0, min(1.0, $weight));
+        [$ar, $ag, $ab] = self::rgb($a);
+        [$br, $bg, $bb] = self::rgb($b);
+
+        $red = (int) round($ar + ($br - $ar) * $weight);
+        $green = (int) round($ag + ($bg - $ag) * $weight);
+        $blue = (int) round($ab + ($bb - $ab) * $weight);
+
+        return sprintf('#%02x%02x%02x', $red, $green, $blue);
+    }
+
+    public static function lighten(string $hex, float $amount): string
+    {
+        return self::mix($hex, '#ffffff', $amount);
+    }
+
+    public static function darken(string $hex, float $amount): string
+    {
+        return self::mix($hex, '#000000', $amount);
+    }
+
+    public static function rgba(string $hex, float $alpha): string
+    {
+        [$red, $green, $blue] = self::rgb($hex);
+        $alpha = max(0.0, min(1.0, $alpha));
+
+        return sprintf('rgba(%d, %d, %d, %s)', $red, $green, $blue, rtrim(rtrim(number_format($alpha, 3, '.', ''), '0'), '.') ?: '0');
+    }
+}

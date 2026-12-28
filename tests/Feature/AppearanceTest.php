@@ -1,0 +1,250 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Appearance;
+use App\Services\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AppearanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @return array<string, string>
+     */
+    private function palette(array $overrides = []): array
+    {
+        return array_merge([
+            'primary' => '#c8102e',
+            'dark' => '#061321',
+            'background' => '#f6f2eb',
+            'surface' => '#fffdf9',
+            'text' => '#132435',
+            'highlight' => '#f1b24b',
+        ], $overrides);
+    }
+
+    public function test_home_uses_the_base_theme_by_default(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('theme-assets/css/theme.css', false);
+        $response->assertSee('--rb-accent: #c8102e', false);
+        $response->assertSee('without the bloat.');
+        $response->assertSee('hero-sky.svg', false);
+        $response->assertDontSee('ThemeManager', false);
+    }
+
+    public function test_admin_can_save_colors_wording_and_custom_css(): void
+    {
+        $payload = [
+            'colors' => $this->palette(['primary' => '#0a7cff', 'dark' => '#111827', 'highlight' => '#ffcc00']),
+            'wording_home_hero_kicker' => 'Test Crew · Est. 2026',
+            'wording_home_hero_title' => "Line one\nLine two",
+            'wording_airline_tagline' => 'A brand new catchphrase.',
+            'wording_home_cta_title' => 'Let us go flying',
+            'wording_site_description' => 'A lean test airline.',
+            'wording_footer_text' => 'Blue skies and tail winds.',
+            'custom_css' => ':root { --rb-radius: 2rem; }',
+        ];
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.appearance.update'), $payload)
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('settings', ['key' => 'appearance.color.primary', 'value' => '#0a7cff']);
+        $this->assertDatabaseHas('settings', ['key' => 'home.hero_title', 'value' => "Line one\nLine two"]);
+
+        $home = $this->get('/');
+        $home->assertOk();
+        $home->assertSee('--rb-accent: #0a7cff', false);
+        $home->assertSee('--rb-gold: #ffcc00', false);
+        $home->assertSee('--rb-highlight-ink:', false);
+        $home->assertSee('Test Crew · Est. 2026');
+        $home->assertSee('Line one<br><span>Line two</span>', false);
+        $home->assertSee('A brand new catchphrase.');
+        $home->assertSee('Let us go flying');
+        $home->assertSee('Blue skies and tail winds.');
+        $home->assertSee('--rb-radius: 2rem;', false);
+
+        // The wording and palette also drive the meta description and footer.
+        $this->get('/schedules')->assertOk()->assertSee('A lean test airline.');
+    }
+
+    public function test_short_hex_colours_are_expanded_and_invalid_colours_are_rejected(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->put(route('admin.appearance.update'), [
+                'colors' => $this->palette(['primary' => '#AbC']),
+            ])
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('settings', ['key' => 'appearance.color.primary', 'value' => '#aabbcc']);
+
+        $this->actingAs($admin)
+            ->from(route('admin.appearance.edit'))
+            ->put(route('admin.appearance.update'), [
+                'colors' => $this->palette(['primary' => 'red']),
+            ])
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHasErrors('colors.primary');
+
+        $this->assertDatabaseHas('settings', ['key' => 'appearance.color.primary', 'value' => '#aabbcc']);
+    }
+
+    public function test_custom_css_cannot_break_out_of_the_style_block(): void
+    {
+        $admin = $this->admin();
+        $variants = [
+            'body { color: red; } </style/><script>alert(1)</script>',
+            'body { color: red; } </style x><script>alert(2)</script>',
+            'body { color: red; } </style/ ><script>alert(3)</script>',
+            'body { color: red; } </st</style>yle><script>alert(4)</script>',
+            'body { color: red; } </STYLE   data-x="1"><script>alert(5)</script>',
+        ];
+
+        foreach ($variants as $css) {
+            $this->actingAs($admin)
+                ->put(route('admin.appearance.update'), [
+                    'colors' => $this->palette(),
+                    'custom_css' => $css,
+                ])
+                ->assertRedirect(route('admin.appearance.edit'))
+                ->assertSessionHas('success');
+
+            app(Settings::class)->flush();
+            $saved = app(Appearance::class)->customCss();
+            $this->assertStringNotContainsStringIgnoringCase('</style', $saved);
+            $this->assertStringContainsString('body { color: red; }', $saved);
+
+            $this->get('/')->assertOk()->assertSee('body { color: red; }', false);
+        }
+    }
+
+    public function test_nested_colour_input_is_rejected_without_a_server_error(): void
+    {
+        $colors = $this->palette();
+        $colors['primary'] = ['not', 'a', 'string'];
+
+        $this->actingAs($this->admin())
+            ->from(route('admin.appearance.edit'))
+            ->put(route('admin.appearance.update'), ['colors' => $colors])
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHasErrors('colors.primary');
+
+        $this->assertDatabaseMissing('settings', ['key' => 'appearance.color.primary']);
+
+        $this->actingAs($this->admin())
+            ->from(route('admin.appearance.edit'))
+            ->put(route('admin.appearance.update'), ['colors' => 'primary'])
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHasErrors('colors.primary');
+    }
+
+    public function test_admin_can_upload_brand_images_and_they_render_publicly(): void
+    {
+        Storage::fake('public');
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)->put(route('admin.appearance.update'), [
+            'colors' => $this->palette(['primary' => '#125ca8']),
+            'custom_css' => '</style><script>alert(1)</script>',
+            'logo' => UploadedFile::fake()->image('logo.png', 300, 100),
+            'hero_image' => UploadedFile::fake()->image('hero.jpg', 1200, 600),
+            'favicon' => UploadedFile::fake()->image('favicon.png', 64, 64),
+        ]);
+
+        $response->assertRedirect(route('admin.appearance.edit'))->assertSessionHas('success');
+
+        $settings = app(Settings::class);
+        $settings->flush();
+
+        $logo = $settings->get('appearance.logo');
+        $hero = $settings->get('appearance.hero_image');
+        $favicon = $settings->get('appearance.favicon');
+
+        $this->assertNotEmpty($logo);
+        $this->assertNotEmpty($hero);
+        $this->assertNotEmpty($favicon);
+        Storage::disk('public')->assertExists('appearance/'.$logo);
+        Storage::disk('public')->assertExists('appearance/'.$hero);
+        Storage::disk('public')->assertExists('appearance/'.$favicon);
+
+        $home = $this->get('/');
+        $home->assertOk();
+        $home->assertSee('/media/logo-', false);
+        $home->assertSee('/media/hero_image-', false);
+        $home->assertSee('/media/favicon-', false);
+        $home->assertSee('rb-hero-has-image', false);
+        $home->assertSee('rel="icon"', false);
+        // A closing style tag inside custom CSS cannot break out of the style block.
+        $home->assertDontSee('</style><script>', false);
+
+        $this->get(route('media.show', $logo))->assertOk();
+    }
+
+    public function test_uploads_reject_non_images(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin())
+            ->from(route('admin.appearance.edit'))
+            ->put(route('admin.appearance.update'), [
+                'colors' => $this->palette(),
+                'logo' => UploadedFile::fake()->create('malware.php', 5, 'text/x-php'),
+            ])
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHasErrors('logo');
+
+        $this->assertDatabaseMissing('settings', ['key' => 'appearance.logo']);
+    }
+
+    public function test_reset_restores_defaults_and_removes_uploaded_images(): void
+    {
+        Storage::fake('public');
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->put(route('admin.appearance.update'), [
+            'colors' => $this->palette(['primary' => '#0a7cff']),
+            'wording_airline_tagline' => 'Temporary tagline.',
+            'wording_home_hero_title' => "Custom\nHeadline",
+            'wording_home_hero_kicker' => 'Custom kicker',
+            'wording_home_cta_title' => 'Custom CTA',
+            'wording_site_description' => 'Custom description',
+            'wording_footer_text' => 'Custom footer',
+            'logo' => UploadedFile::fake()->image('logo.png', 200, 80),
+        ])->assertSessionHas('success');
+
+        $settings = app(Settings::class);
+        $settings->flush();
+        $logo = $settings->get('appearance.logo');
+        $this->assertNotEmpty($logo);
+
+        $this->actingAs($admin)
+            ->post(route('admin.appearance.reset'))
+            ->assertRedirect(route('admin.appearance.edit'))
+            ->assertSessionHas('success');
+
+        $settings->flush();
+        $this->assertNull($settings->get('appearance.logo'));
+        $this->assertNull($settings->get('appearance.color.primary'));
+        $this->assertNull($settings->get('airline.tagline'));
+        Storage::disk('public')->assertMissing('appearance/'.$logo);
+
+        $home = $this->get('/');
+        $home->assertOk();
+        $home->assertSee('--rb-accent: #c8102e', false);
+        $home->assertDontSee('/media/logo-', false);
+        $home->assertSee('The airline,<br><span>without the bloat.</span>', false);
+        $home->assertSee('A virtual airline built for the joy of flight');
+    }
+}

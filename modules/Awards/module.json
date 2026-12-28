@@ -1,0 +1,18 @@
+{
+    "name": "Awards",
+    "slug": "awards",
+    "description": "Give pilots something to aim for with automatic awards for flights, hours and distance. Pilots can see what they have earned.",
+    "version": "1.0.0",
+    "author": "RBVAMS",
+    "icon": "bi-trophy-fill",
+    "provider": "Modules\\Awards\\AwardsServiceProvider",
+    "built_in": true,
+    "enabled_by_default": true,
+    "order": 30,
+    "public_nav": [
+        { "label": "Awards", "route": "awards.index", "active": "awards.*" }
+    ],
+    "admin_nav": [
+        { "label": "Awards", "route": "admin.awards.index", "active": "admin.awards.*" }
+    ]
+}

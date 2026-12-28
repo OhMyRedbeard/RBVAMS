@@ -1,0 +1,2874 @@
+/* ==========================================================================
+   RBVAMS · Base theme
+   Bootstrap 5.3 components + RBVAMS design tokens. Colours, logos and wording
+   are customised in Admin → Appearance; the tokens below are the defaults and
+   are overridden at runtime by the palette saved there.
+   ========================================================================== */
+
+:root {
+    --rb-navy-950: #061321;
+    --rb-navy-900: #0a1b2e;
+    --rb-navy-800: #10293f;
+    --rb-navy-700: #173a57;
+    --rb-red: #c8102e;
+    --rb-red-dark: #a30f25;
+    --rb-gold: #f1b24b;
+
+    --rb-bg: #f6f2eb;
+    --rb-bg-alt: #efe9df;
+    --rb-surface: #fffdf9;
+    --rb-surface-2: #f9f6f0;
+    --rb-text: #132435;
+    --rb-text-soft: #485a6c;
+    --rb-muted: #6e7d8c;
+    --rb-line: rgba(19, 36, 53, 0.1);
+    --rb-line-strong: rgba(19, 36, 53, 0.2);
+    --rb-accent: #c8102e;
+    --rb-accent-strong: #a30f25;
+    --rb-accent-soft: rgba(200, 16, 46, 0.08);
+
+    --rb-radius: 1.25rem;
+    --rb-shadow-sm: 0 8px 24px rgba(6, 19, 33, 0.07);
+    --rb-shadow: 0 18px 50px rgba(6, 19, 33, 0.12);
+    --rb-font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+.rb-body {
+    font-family: var(--rb-font);
+    background-color: var(--rb-bg);
+    color: var(--rb-text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.rb-body main {
+    flex: 1 0 auto;
+}
+
+.rb-body h1,
+.rb-body h2,
+.rb-body h3,
+.rb-body h4,
+.rb-body h5,
+.rb-body h6 {
+    color: var(--rb-text);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.rb-body a {
+    color: var(--rb-accent);
+    text-decoration: none;
+}
+
+.rb-body a:hover {
+    color: var(--rb-accent-strong);
+}
+
+.rb-skip-link {
+    position: fixed;
+    top: -5rem;
+    left: 1rem;
+    z-index: 3000;
+    padding: 0.65rem 1.1rem;
+    border-radius: 0.8rem;
+    background: var(--rb-red);
+    color: #fff !important;
+    font-weight: 700;
+    transition: top 0.15s ease;
+}
+
+.rb-skip-link:focus {
+    top: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Navigation
+   -------------------------------------------------------------------------- */
+
+.rb-nav-wrap {
+    position: relative;
+    z-index: 1030;
+    background: var(--rb-navy-950);
+}
+
+.rb-nav {
+    padding-block: 0.9rem;
+}
+
+.rb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #fff !important;
+    text-decoration: none;
+    min-width: 0;
+}
+
+.rb-brand-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.55rem;
+    height: 2.55rem;
+    filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--rb-accent) 35%, transparent));
+}
+
+.rb-brand-mark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.rb-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    min-width: 0;
+}
+
+.rb-brand-name {
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 14rem;
+}
+
+.rb-brand-sub {
+    margin-top: 0.22rem;
+    color: rgba(255, 255, 255, 0.52);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+}
+
+.rb-nav .nav-link {
+    padding: 0.55rem 0.85rem !important;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.74);
+    font-size: 0.92rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.rb-nav .nav-link:hover,
+.rb-nav .nav-link:focus-visible {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.rb-nav .nav-link.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.11);
+}
+
+.rb-nav-admin {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem !important;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    color: #fff !important;
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.rb-nav-admin:hover,
+.rb-nav-admin:focus-visible {
+    background: var(--rb-red);
+    border-color: var(--rb-red);
+    color: #fff !important;
+}
+
+.rb-toggler {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.85rem;
+    background: transparent;
+    color: #fff;
+    font-size: 1.4rem;
+}
+
+.rb-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 1399.98px) {
+    .rb-nav .navbar-collapse {
+        padding-top: 0.85rem;
+        padding-bottom: 0.35rem;
+    }
+
+    .rb-nav .nav-link {
+        padding-inline: 0.9rem !important;
+    }
+
+    .rb-nav-admin {
+        margin-top: 0.55rem;
+    }
+}
+
+@media (min-width: 1400px) {
+    .rb-nav .navbar-nav {
+        gap: 0 !important;
+    }
+
+    .rb-nav .nav-link {
+        padding: 0.5rem 0.62rem !important;
+        font-size: 0.87rem;
+    }
+
+    .rb-brand-name {
+        max-width: 12rem;
+        font-size: 0.95rem;
+    }
+
+    .rb-brand-sub {
+        letter-spacing: 0.11em;
+    }
+
+    .rb-nav-admin {
+        padding: 0.45rem 0.85rem !important;
+        font-size: 0.82rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+
+.btn.rb-btn-primary,
+.btn.rb-btn-ghost,
+.btn.rb-btn-outline,
+.btn.rb-btn-soft,
+.btn.rb-btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+
+.btn.rb-btn-primary {
+    padding: 0.78rem 1.4rem;
+    border: 1px solid var(--rb-red);
+    background: var(--rb-red);
+    color: #fff;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--rb-accent) 28%, transparent);
+}
+
+.btn.rb-btn-primary:hover,
+.btn.rb-btn-primary:focus-visible {
+    transform: translateY(-1px);
+    border-color: var(--rb-red-dark);
+    background: var(--rb-red-dark);
+    color: #fff;
+    box-shadow: 0 14px 30px color-mix(in srgb, var(--rb-accent) 34%, transparent);
+}
+
+.btn.rb-btn-ghost {
+    padding: 0.78rem 1.4rem;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-weight: 600;
+    backdrop-filter: blur(6px);
+}
+
+.btn.rb-btn-ghost:hover,
+.btn.rb-btn-ghost:focus-visible {
+    border-color: rgba(255, 255, 255, 0.48);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+
+.btn.rb-btn-outline {
+    padding: 0.68rem 1.25rem;
+    border: 1px solid var(--rb-line-strong);
+    background: transparent;
+    color: var(--rb-text);
+}
+
+.btn.rb-btn-outline:hover,
+.btn.rb-btn-outline:focus-visible {
+    border-color: var(--rb-text);
+    background: var(--rb-text);
+    color: var(--rb-surface);
+}
+
+.btn.rb-btn-soft {
+    padding: 0.68rem 1.2rem;
+    border: 1px solid transparent;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+}
+
+.btn.rb-btn-soft:hover,
+.btn.rb-btn-soft:focus-visible {
+    border-color: var(--rb-accent);
+    background: var(--rb-accent);
+    color: #fff;
+}
+
+.btn.rb-btn-light {
+    padding: 0.78rem 1.4rem;
+    border: 1px solid #fff;
+    background: #fff;
+    color: var(--rb-navy-900);
+}
+
+.btn.rb-btn-light:hover,
+.btn.rb-btn-light:focus-visible {
+    transform: translateY(-1px);
+    border-color: #ffe3c8;
+    background: #ffe3c8;
+    color: var(--rb-navy-900);
+}
+
+.btn-lg.rb-btn-primary,
+.btn-lg.rb-btn-ghost,
+.btn-lg.rb-btn-light {
+    padding: 0.9rem 1.65rem;
+    font-size: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Hero and dispatch card
+   -------------------------------------------------------------------------- */
+
+.rb-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(3.4rem, 8vw, 7rem) 0 clamp(4rem, 8vw, 6.5rem);
+    background: var(--rb-navy-950);
+    color: #fff;
+}
+
+.rb-hero-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.rb-hero-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 68% 42%;
+}
+
+.rb-hero-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--rb-navy-950) 97%, transparent) 0%, color-mix(in srgb, var(--rb-navy-950) 87%, transparent) 33%, color-mix(in srgb, var(--rb-navy-950) 38%, transparent) 63%, color-mix(in srgb, var(--rb-navy-950) 10%, transparent) 100%),
+        linear-gradient(180deg, color-mix(in srgb, var(--rb-navy-950) 50%, transparent) 0%, transparent 24%, color-mix(in srgb, var(--rb-navy-950) 35%, transparent) 100%);
+}
+
+.rb-hero .container {
+    position: relative;
+    z-index: 1;
+}
+
+.rb-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+    color: var(--rb-gold);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.rb-eyebrow-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--rb-gold);
+    box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--rb-gold) 18%, transparent);
+}
+
+.rb-hero-title {
+    margin-bottom: 1.35rem;
+    color: #fff !important;
+    font-size: clamp(2.6rem, 5.6vw, 4.6rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.048em;
+}
+
+.rb-hero-title span {
+    display: inline-block;
+    color: var(--rb-gold);
+    background: linear-gradient(95deg, color-mix(in srgb, var(--rb-gold) 55%, #ffffff) 10%, var(--rb-gold) 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.rb-hero-lead {
+    max-width: 36rem;
+    margin-bottom: 2rem;
+    color: rgba(255, 255, 255, 0.79);
+    font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+    line-height: 1.68;
+}
+
+.rb-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+}
+
+.rb-hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2.4rem;
+    max-width: 34rem;
+    margin-top: 2.6rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rb-hero-stat {
+    display: flex;
+    flex-direction: column;
+}
+
+.rb-hero-stat strong {
+    color: #fff;
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.rb-hero-stat span {
+    margin-top: 0.45rem;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.rb-dispatch {
+    position: relative;
+    overflow: hidden;
+    padding: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 1.5rem;
+    background: rgba(7, 22, 38, 0.76);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.34);
+    color: #fff;
+    backdrop-filter: blur(18px);
+}
+
+.rb-dispatch::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--rb-red), var(--rb-gold));
+}
+
+.rb-dispatch-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+}
+
+.rb-dispatch-label {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.rb-dispatch-flight {
+    padding: 0.3rem 0.68rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.rb-dispatch-route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.rb-dispatch-code {
+    color: #fff;
+    font-size: clamp(1.8rem, 3vw, 2.3rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.045em;
+}
+
+.rb-dispatch-airport {
+    margin-top: 0.45rem;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.77rem;
+    line-height: 1.35;
+}
+
+.rb-dispatch-airport.text-end {
+    text-align: right;
+}
+
+.rb-dispatch-track {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 4rem;
+    color: var(--rb-gold);
+    font-size: 0.9rem;
+}
+
+.rb-dispatch-track::before,
+.rb-dispatch-track::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 4px, transparent 4px 8px);
+}
+
+.rb-dispatch-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.15rem;
+    padding: 1rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.rb-dispatch-meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+}
+
+.rb-dispatch-meta span {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.rb-dispatch-meta strong {
+    color: #fff;
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.rb-dispatch .btn {
+    width: 100%;
+}
+
+.rb-dispatch-empty {
+    padding: 0.5rem 0 0.25rem;
+}
+
+.rb-dispatch-empty > i {
+    display: grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    margin-bottom: 1.1rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--rb-gold) 18%, transparent);
+    color: var(--rb-gold);
+    font-size: 1.4rem;
+}
+
+.rb-dispatch-empty h3 {
+    margin-bottom: 0.55rem;
+    color: #fff !important;
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+.rb-dispatch-empty p {
+    margin-bottom: 1.25rem;
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 0.92rem;
+    line-height: 1.65;
+}
+
+/* --------------------------------------------------------------------------
+   Sections and headings
+   -------------------------------------------------------------------------- */
+
+.rb-section {
+    padding: clamp(3.5rem, 7vw, 6rem) 0;
+}
+
+.rb-section-tight {
+    padding: clamp(2.5rem, 5vw, 4rem) 0;
+}
+
+.rb-section-alt {
+    background: var(--rb-bg-alt);
+}
+
+.rb-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 2.3rem;
+}
+
+.rb-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.65rem;
+    color: var(--rb-accent);
+    font-size: 0.71rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.rb-kicker::before {
+    content: '';
+    width: 1.6rem;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--rb-accent);
+}
+
+.rb-section-title {
+    margin: 0;
+    color: var(--rb-text) !important;
+    font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.038em;
+}
+
+.rb-section-lead {
+    max-width: 42rem;
+    margin: 0.85rem 0 0;
+    color: var(--rb-text-soft);
+    font-size: 1.01rem;
+    line-height: 1.7;
+}
+
+.rb-link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-bottom: 0.15rem;
+    border-bottom: 1.5px solid var(--rb-line-strong);
+    color: var(--rb-text);
+    font-size: 0.91rem;
+    font-weight: 700;
+    transition: gap 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.rb-link-arrow:hover {
+    gap: 0.65rem;
+    border-color: var(--rb-accent);
+    color: var(--rb-accent);
+}
+
+/* --------------------------------------------------------------------------
+   Cards, chips and route tiles
+   -------------------------------------------------------------------------- */
+
+.rb-panel {
+    padding: clamp(1.35rem, 3vw, 2.1rem);
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-panel-title {
+    margin-bottom: 0.35rem;
+    color: var(--rb-text) !important;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-panel-sub {
+    margin-bottom: 1.4rem;
+    color: var(--rb-muted);
+    font-size: 0.88rem;
+    line-height: 1.6;
+}
+
+.rb-feature {
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    padding: 1.75rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rb-feature:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--rb-shadow);
+}
+
+.rb-feature-icon {
+    display: grid;
+    place-items: center;
+    width: 3.1rem;
+    height: 3.1rem;
+    margin-bottom: 1.2rem;
+    border-radius: 1rem;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+    font-size: 1.35rem;
+}
+
+.rb-feature h3 {
+    margin-bottom: 0.6rem;
+    color: var(--rb-text) !important;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-feature p {
+    margin: 0;
+    color: var(--rb-text-soft);
+    font-size: 0.94rem;
+    line-height: 1.65;
+}
+
+.rb-feature-num {
+    position: absolute;
+    top: 1.45rem;
+    right: 1.45rem;
+    color: var(--rb-muted);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
+}
+
+.rb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.65rem;
+    border: 1px solid var(--rb-line);
+    border-radius: 999px;
+    background: var(--rb-bg-alt);
+    color: var(--rb-text-soft);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rb-chip-accent {
+    border-color: transparent;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+}
+
+.rb-chip-gold {
+    border-color: color-mix(in srgb, var(--rb-gold) 32%, transparent);
+    background: color-mix(in srgb, var(--rb-gold) 16%, var(--rb-surface));
+    color: var(--rb-highlight-ink);
+}
+
+.rb-route-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    height: 100%;
+    padding: 1.4rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.rb-route-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--rb-line-strong);
+    box-shadow: var(--rb-shadow);
+}
+
+.rb-route-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.rb-route-main {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.rb-route-city {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+}
+
+.rb-route-code {
+    color: var(--rb-text);
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.045em;
+}
+
+.rb-route-name {
+    max-width: 9.5rem;
+    overflow: hidden;
+    color: var(--rb-muted);
+    font-size: 0.77rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rb-route-path {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 2rem;
+    color: var(--rb-accent);
+}
+
+.rb-route-path::before,
+.rb-route-path::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--rb-line-strong) 0 4px, transparent 4px 8px);
+}
+
+.rb-route-path i {
+    font-size: 0.82rem;
+}
+
+.rb-route-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+.rb-route-price {
+    color: var(--rb-muted);
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+.rb-route-price strong {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--rb-text);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-route-book {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--rb-accent) !important;
+    font-size: 0.86rem;
+    font-weight: 700;
+    transition: gap 0.18s ease;
+}
+
+.rb-route-book:hover {
+    gap: 0.55rem;
+}
+
+.rb-empty {
+    padding: 2.75rem 1.5rem;
+    border: 1px dashed var(--rb-line-strong);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    text-align: center;
+}
+
+.rb-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    margin: 0 auto 1.15rem;
+    border-radius: 50%;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+    font-size: 1.6rem;
+}
+
+.rb-empty h3 {
+    margin-bottom: 0.5rem;
+    color: var(--rb-text) !important;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-empty p {
+    max-width: 33rem;
+    margin: 0 auto 1.35rem;
+    color: var(--rb-text-soft);
+    line-height: 1.65;
+}
+
+/* --------------------------------------------------------------------------
+   Recent flights list
+   -------------------------------------------------------------------------- */
+
+.rb-flight-list {
+    overflow: hidden;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-flight-row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.05rem 1.35rem;
+    border-bottom: 1px solid var(--rb-line);
+}
+
+.rb-flight-row:last-child {
+    border-bottom: 0;
+}
+
+.rb-flight-date {
+    color: var(--rb-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.rb-flight-route {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--rb-text);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-flight-route i {
+    color: var(--rb-accent);
+    font-size: 0.76rem;
+}
+
+.rb-flight-meta {
+    margin-top: 0.2rem;
+    color: var(--rb-muted);
+    font-size: 0.8rem;
+}
+
+.rb-flight-time {
+    color: var(--rb-text);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.rb-flight-time span {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--rb-muted);
+    font-size: 0.74rem;
+    font-weight: 500;
+}
+
+@media (max-width: 575.98px) {
+    .rb-flight-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 1rem 1.1rem;
+    }
+
+    .rb-flight-date {
+        display: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   CTA band
+   -------------------------------------------------------------------------- */
+
+.rb-cta-band {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    border-radius: calc(var(--rb-radius) + 0.35rem);
+    background: linear-gradient(120deg, var(--rb-navy-900), var(--rb-navy-700));
+    color: #fff;
+}
+
+.rb-cta-band::before {
+    content: '';
+    position: absolute;
+    right: -6rem;
+    bottom: -15rem;
+    z-index: -1;
+    width: 26rem;
+    height: 26rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 122, 89, 0.58), transparent 66%);
+}
+
+.rb-cta-band .rb-kicker {
+    color: var(--rb-gold);
+}
+
+.rb-cta-band .rb-kicker::before {
+    background: var(--rb-gold);
+}
+
+.rb-cta-band h2 {
+    margin-bottom: 0.8rem;
+    color: #fff !important;
+    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.038em;
+}
+
+.rb-cta-band p {
+    max-width: 34rem;
+    margin-bottom: 1.6rem;
+    color: rgba(255, 255, 255, 0.75);
+    line-height: 1.7;
+}
+
+.rb-cta-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-bottom: 1.8rem;
+}
+
+.rb-cta-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.82rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.79rem;
+    font-weight: 600;
+}
+
+.rb-cta-step b {
+    color: var(--rb-gold);
+    font-weight: 800;
+}
+
+/* --------------------------------------------------------------------------
+   Inner page header
+   -------------------------------------------------------------------------- */
+
+.rb-page-head {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(2.8rem, 5.5vw, 4.5rem) 0 clamp(2.6rem, 5vw, 4rem);
+    background: var(--rb-navy-950);
+    color: #fff;
+}
+
+.rb-page-head::before {
+    content: '';
+    position: absolute;
+    top: -18rem;
+    right: -12rem;
+    z-index: -1;
+    width: 34rem;
+    height: 34rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--rb-accent) 50%, transparent), transparent 65%);
+}
+
+.rb-page-head::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+}
+
+.rb-page-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+    color: var(--rb-gold);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.rb-page-title {
+    margin-bottom: 0.9rem;
+    color: #fff !important;
+    font-size: clamp(2.2rem, 4.6vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+}
+
+.rb-page-lead {
+    max-width: 43rem;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 1.03rem;
+    line-height: 1.7;
+}
+
+.rb-page-body {
+    padding: clamp(2.5rem, 5vw, 4.5rem) 0;
+}
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+
+.rb-label {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: var(--rb-text);
+    font-size: 0.81rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.rb-form .form-control,
+.rb-form .form-select {
+    padding: 0.72rem 0.95rem;
+    border: 1px solid var(--rb-line-strong);
+    border-radius: 0.85rem;
+    background-color: var(--rb-surface);
+    color: var(--rb-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rb-form .form-control:focus,
+.rb-form .form-select:focus {
+    border-color: var(--rb-accent);
+    background-color: var(--rb-surface);
+    color: var(--rb-text);
+    box-shadow: 0 0 0 0.22rem var(--rb-accent-soft);
+}
+
+.rb-form .form-control::placeholder {
+    color: var(--rb-muted);
+    opacity: 0.78;
+}
+
+.rb-form .form-control-lg,
+.rb-form .form-select-lg {
+    padding: 0.85rem 1rem;
+    border-radius: 1rem;
+    font-size: 1rem;
+}
+
+.rb-form .form-text {
+    color: var(--rb-muted);
+    font-size: 0.79rem;
+    line-height: 1.5;
+}
+
+.rb-form .input-group-text {
+    border-color: var(--rb-line-strong);
+    background: var(--rb-bg-alt);
+    color: var(--rb-muted);
+    font-weight: 700;
+}
+
+.rb-form .form-control.is-invalid,
+.rb-form .form-select.is-invalid {
+    border-color: var(--rb-red);
+}
+
+.rb-form .invalid-feedback {
+    font-size: 0.81rem;
+    font-weight: 600;
+}
+
+.rb-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.25rem;
+}
+
+.rb-form-note {
+    color: var(--rb-muted);
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.rb-fieldset-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.15rem;
+    color: var(--rb-text);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.rb-fieldset-title i {
+    color: var(--rb-accent);
+    font-size: 1rem;
+}
+
+.rb-fieldset-title .text-none {
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.rb-fieldset + .rb-fieldset {
+    margin-top: 1.85rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+/* --------------------------------------------------------------------------
+   Alerts
+   -------------------------------------------------------------------------- */
+
+.rb-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 1rem 1.15rem;
+    border-radius: 1rem;
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.rb-alert > i {
+    flex: none;
+    margin-top: 0.08rem;
+    font-size: 1.05rem;
+}
+
+.rb-alert-success {
+    border: 1px solid rgba(31, 138, 91, 0.22);
+    background: rgba(31, 138, 91, 0.1);
+    color: #146c47;
+}
+
+.rb-alert-danger {
+    border: 1px solid color-mix(in srgb, var(--rb-accent) 24%, transparent);
+    background: color-mix(in srgb, var(--rb-accent) 9%, var(--rb-surface));
+    color: var(--rb-accent-strong);
+}
+
+.rb-alert-warning {
+    border: 1px solid color-mix(in srgb, var(--rb-gold) 38%, transparent);
+    background: color-mix(in srgb, var(--rb-gold) 16%, var(--rb-surface));
+    color: var(--rb-highlight-ink);
+}
+
+.rb-alert-info {
+    border: 1px solid rgba(23, 78, 120, 0.18);
+    background: rgba(23, 78, 120, 0.08);
+    color: #1a4f75;
+}
+
+/* --------------------------------------------------------------------------
+   Tables
+   -------------------------------------------------------------------------- */
+
+.rb-table-card {
+    overflow: hidden;
+    contain: paint;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-panel.overflow-hidden {
+    contain: paint;
+}
+
+.rb-booking-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1.1rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-booking-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+}
+
+.rb-booking-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    color: var(--rb-muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.rb-table {
+    margin: 0;
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--rb-text);
+    --bs-table-hover-bg: transparent;
+    --bs-table-hover-color: var(--rb-text);
+}
+
+.rb-table thead th {
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid var(--rb-line);
+    background: var(--rb-surface-2);
+    color: var(--rb-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rb-table tbody td {
+    padding: 1.05rem 1.25rem;
+    border-bottom: 1px solid var(--rb-line);
+    color: var(--rb-text);
+    vertical-align: middle;
+}
+
+.rb-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.rb-table tbody tr:hover td {
+    background: var(--rb-surface-2);
+}
+
+.rb-table-flight {
+    color: var(--rb-text) !important;
+    font-size: 0.86rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+
+.rb-route-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--rb-text);
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+}
+
+.rb-route-pair i {
+    color: var(--rb-accent);
+    font-size: 0.8rem;
+}
+
+.rb-route-place {
+    margin-top: 0.2rem;
+    color: var(--rb-muted);
+    font-size: 0.78rem;
+}
+
+/* --------------------------------------------------------------------------
+   Booking
+   -------------------------------------------------------------------------- */
+
+.rb-search-panel {
+    position: relative;
+}
+
+.rb-search-panel .form-label i {
+    margin-right: 0.3rem;
+    color: var(--rb-accent);
+}
+
+.rb-search-swap {
+    display: grid;
+    place-items: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    flex: none;
+    margin-bottom: 0.15rem;
+    border: 1px solid var(--rb-line-strong);
+    border-radius: 50%;
+    background: var(--rb-surface);
+    color: var(--rb-text);
+    font-size: 1rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rb-search-swap:hover {
+    transform: rotate(180deg);
+    border-color: var(--rb-accent);
+    color: var(--rb-accent);
+}
+
+.rb-boarding-pass {
+    overflow: hidden;
+    border: 1px solid var(--rb-line);
+    border-radius: calc(var(--rb-radius) + 0.25rem);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow);
+}
+
+.rb-pass-main {
+    padding: clamp(1.5rem, 3.5vw, 2.3rem);
+}
+
+.rb-pass-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.rb-pass-label {
+    color: var(--rb-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.rb-pass-route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.rb-pass-code {
+    color: var(--rb-text);
+    font-size: clamp(2.3rem, 5vw, 3.3rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.055em;
+}
+
+.rb-pass-city {
+    margin-top: 0.4rem;
+    color: var(--rb-muted);
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
+
+.rb-pass-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem 1.5rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+@media (min-width: 768px) {
+    .rb-pass-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.rb-pass-item span {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--rb-muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.rb-pass-item strong {
+    display: block;
+    color: var(--rb-text);
+    font-size: 0.94rem;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.rb-pass-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.95rem;
+    height: 100%;
+    padding: clamp(1.5rem, 3.5vw, 2.2rem);
+    border-top: 2px dashed var(--rb-line-strong);
+    background: var(--rb-navy-950);
+    color: #fff;
+}
+
+@media (min-width: 992px) {
+    .rb-pass-side {
+        border-top: 0;
+        border-left: 2px dashed rgba(255, 255, 255, 0.18);
+    }
+}
+
+.rb-pass-side .rb-pass-label {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.rb-pass-ref {
+    color: #fff;
+    font-size: clamp(1.5rem, 2.4vw, 1.95rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.rb-pass-barcode {
+    height: 2.4rem;
+    margin-top: 0.2rem;
+    border-radius: 0.3rem;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 2px, transparent 2px 5px, rgba(255, 255, 255, 0.85) 5px 6px, transparent 6px 10px);
+    opacity: 0.8;
+}
+
+.rb-pass-side .btn {
+    width: 100%;
+}
+
+.rb-pass-side-note {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.78rem;
+    line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   Downloads
+   -------------------------------------------------------------------------- */
+
+.rb-download-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 100%;
+    padding: 1.5rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rb-download-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--rb-shadow);
+}
+
+.rb-download-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.85rem;
+}
+
+.rb-download-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    flex: none;
+    border-radius: 1rem;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+    font-size: 1.35rem;
+}
+
+.rb-download-body {
+    flex: 1 0 auto;
+}
+
+.rb-download-card h3 {
+    margin-bottom: 0.45rem;
+    color: var(--rb-text) !important;
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-download-desc {
+    flex: 1;
+    margin: 0;
+    color: var(--rb-text-soft);
+    font-size: 0.92rem;
+    line-height: 1.65;
+}
+
+.rb-download-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+.rb-acars-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 3.5vw, 2.3rem);
+    border-radius: var(--rb-radius);
+    background: linear-gradient(120deg, var(--rb-navy-900), var(--rb-navy-700));
+    color: #fff;
+}
+
+.rb-acars-banner::before {
+    content: '';
+    position: absolute;
+    right: -4rem;
+    bottom: -10rem;
+    z-index: -1;
+    width: 20rem;
+    height: 20rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(90, 169, 230, 0.45), transparent 65%);
+}
+
+.rb-acars-main {
+    display: flex;
+    flex: 1 1 30rem;
+    align-items: flex-start;
+    gap: 1.15rem;
+}
+
+.rb-acars-icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: none;
+    border-radius: 1.1rem;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--rb-gold);
+    font-size: 1.5rem;
+}
+
+.rb-acars-banner h3 {
+    margin: 0 0 0.35rem;
+    color: #fff !important;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.rb-acars-banner p {
+    max-width: 38rem;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.92rem;
+    line-height: 1.65;
+}
+
+.rb-badge-soon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--rb-gold) 34%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rb-gold) 16%, transparent);
+    color: var(--rb-gold);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   PIREP steps
+   -------------------------------------------------------------------------- */
+
+.rb-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 1.3rem;
+}
+
+.rb-step {
+    display: flex;
+    gap: 0.9rem;
+}
+
+.rb-step-num {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+.rb-step h4 {
+    margin: 0 0 0.25rem;
+    color: var(--rb-text) !important;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+}
+
+.rb-step p {
+    margin: 0;
+    color: var(--rb-muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.rb-mini-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rb-mini-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    color: var(--rb-text-soft);
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
+.rb-mini-list i {
+    margin-top: 0.15rem;
+    color: var(--rb-accent);
+    font-size: 0.92rem;
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+
+.rb-footer {
+    margin-top: auto;
+    padding: clamp(3rem, 6vw, 4.5rem) 0 1.5rem;
+    background: var(--rb-navy-950);
+    color: rgba(255, 255, 255, 0.64);
+}
+
+.rb-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.rb-footer-brand .rb-brand-mark {
+    width: 2.4rem;
+    height: 2.4rem;
+}
+
+.rb-footer-about {
+    max-width: 22rem;
+    margin-bottom: 1.2rem;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.9rem;
+    line-height: 1.7;
+}
+
+.rb-footer h4 {
+    margin-bottom: 0.95rem;
+    color: #fff !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.rb-footer-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+}
+
+.rb-footer-links a {
+    padding: 0.24rem 0;
+    color: rgba(255, 255, 255, 0.68) !important;
+    font-size: 0.89rem;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.rb-footer-links a:hover {
+    transform: translateX(2px);
+    color: #fff !important;
+}
+
+.rb-footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: 2.6rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.44);
+    font-size: 0.79rem;
+}
+
+/* --------------------------------------------------------------------------
+   Small screens
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 991.98px) {
+    .rb-hero-art img {
+        object-position: 72% 38%;
+    }
+
+    .rb-hero-art::after {
+        background:
+            linear-gradient(180deg, color-mix(in srgb, var(--rb-navy-950) 86%, transparent) 0%, color-mix(in srgb, var(--rb-navy-950) 76%, transparent) 48%, color-mix(in srgb, var(--rb-navy-950) 92%, transparent) 100%),
+            linear-gradient(90deg, color-mix(in srgb, var(--rb-navy-950) 78%, transparent), color-mix(in srgb, var(--rb-navy-950) 28%, transparent));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rb-brand-name {
+        max-width: 10.5rem;
+        font-size: 0.93rem;
+    }
+
+    .rb-hero {
+        padding-top: 2.7rem;
+    }
+
+    .rb-hero-actions .btn {
+        width: 100%;
+    }
+
+    .rb-hero-stats {
+        gap: 1rem 1.6rem;
+    }
+
+    .rb-route-name {
+        max-width: 7.2rem;
+    }
+
+    .rb-pass-route {
+        gap: 0.6rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Branded logo and optional hero image
+   -------------------------------------------------------------------------- */
+
+.rb-brand-logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0.14rem;
+    border-radius: 0.72rem;
+    background: #fff;
+    object-fit: contain;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.rb-hero-has-image .rb-hero-art img {
+    object-position: center;
+}
+
+.rb-hero-has-image .rb-hero-art::after {
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--rb-navy-950) 94%, transparent) 0%, color-mix(in srgb, var(--rb-navy-950) 82%, transparent) 36%, color-mix(in srgb, var(--rb-navy-950) 42%, transparent) 68%, color-mix(in srgb, var(--rb-navy-950) 18%, transparent) 100%),
+        linear-gradient(180deg, color-mix(in srgb, var(--rb-navy-950) 45%, transparent) 0%, transparent 28%, color-mix(in srgb, var(--rb-navy-950) 55%, transparent) 100%);
+}
+
+@media (max-width: 991.98px) {
+    .rb-hero-has-image .rb-hero-art::after {
+        background:
+            linear-gradient(180deg, color-mix(in srgb, var(--rb-navy-950) 84%, transparent) 0%, color-mix(in srgb, var(--rb-navy-950) 74%, transparent) 48%, color-mix(in srgb, var(--rb-navy-950) 92%, transparent) 100%),
+            linear-gradient(90deg, color-mix(in srgb, var(--rb-navy-950) 75%, transparent), color-mix(in srgb, var(--rb-navy-950) 30%, transparent));
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Shared page pieces
+   -------------------------------------------------------------------------- */
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.rb-subhead {
+    color: var(--rb-text);
+    font-size: clamp(1.2rem, 2vw, 1.45rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.rb-eyebrow-link {
+    color: var(--rb-gold) !important;
+}
+
+.rb-eyebrow-link:hover {
+    color: #fff !important;
+}
+
+.rb-text-soft {
+    color: var(--rb-text-soft);
+}
+
+.rb-prose {
+    color: var(--rb-text-soft);
+    font-size: 0.97rem;
+    line-height: 1.75;
+}
+
+.rb-divider {
+    margin: 1.25rem 0;
+    border-color: var(--rb-line);
+    opacity: 1;
+}
+
+.rb-chip-success {
+    border-color: transparent;
+    background: color-mix(in srgb, #1f8a5b 13%, var(--rb-surface));
+    color: #146c47;
+}
+
+.rb-progress {
+    height: 0.65rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rb-text) 9%, transparent);
+}
+
+.rb-progress .progress-bar {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--rb-accent), color-mix(in srgb, var(--rb-accent) 68%, var(--rb-gold)));
+    transition: width 0.4s ease;
+}
+
+.rb-progress-thin {
+    height: 0.42rem;
+}
+
+.rb-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.rb-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: 0.9rem;
+    background: var(--rb-bg-alt);
+}
+
+.rb-detail-item-wide {
+    grid-column: 1 / -1;
+}
+
+.rb-detail-item span {
+    color: var(--rb-muted);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.rb-detail-item strong {
+    color: var(--rb-text);
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.rb-rsvp-avatar {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.rb-rsvp-avatar-lg {
+    width: 3.4rem;
+    height: 3.4rem;
+    font-size: 1.25rem;
+    background: linear-gradient(135deg, var(--rb-accent), color-mix(in srgb, var(--rb-accent) 55%, var(--rb-navy-950)));
+    color: #fff;
+}
+
+.rb-rsvp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    max-height: 18rem;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.rb-rsvp-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--rb-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Events
+   -------------------------------------------------------------------------- */
+
+.rb-event-card {
+    display: flex;
+    gap: 1.15rem;
+    height: 100%;
+    padding: 1.4rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rb-event-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rb-shadow);
+}
+
+.rb-event-card-past {
+    background: var(--rb-surface-2);
+    box-shadow: none;
+}
+
+.rb-event-card-past:hover {
+    transform: none;
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-event-date {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 4.15rem;
+    height: 4.6rem;
+    border-radius: 1rem;
+    background: var(--rb-navy-950);
+    color: #fff;
+    line-height: 1;
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--rb-navy-950) 22%, transparent);
+}
+
+.rb-event-date span {
+    margin-bottom: 0.28rem;
+    color: var(--rb-gold);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.rb-event-date strong {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.rb-event-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rb-event-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.65rem;
+}
+
+.rb-event-title {
+    margin: 0 0 0.45rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+}
+
+.rb-event-title a {
+    color: var(--rb-text);
+}
+
+.rb-event-title a:hover {
+    color: var(--rb-accent);
+}
+
+.rb-event-summary {
+    margin: 0 0 0.85rem;
+    color: var(--rb-text-soft);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.rb-event-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.05rem;
+    margin-top: auto;
+    color: var(--rb-muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.rb-event-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rb-event-meta i {
+    color: var(--rb-accent);
+}
+
+.rb-event-foot {
+    margin-top: 0.9rem;
+}
+
+.rb-event-detail-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.rb-event-route-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+/* --------------------------------------------------------------------------
+   Tours
+   -------------------------------------------------------------------------- */
+
+.rb-tour-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.rb-tour-card.is-featured {
+    border-color: color-mix(in srgb, var(--rb-accent) 35%, var(--rb-line));
+    box-shadow: 0 18px 44px color-mix(in srgb, var(--rb-accent) 12%, transparent);
+}
+
+.rb-tour-title {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.rb-tour-title a {
+    color: var(--rb-text);
+}
+
+.rb-tour-title a:hover {
+    color: var(--rb-accent);
+}
+
+.rb-tour-summary {
+    margin: 0;
+    color: var(--rb-text-soft);
+    font-size: 0.92rem;
+    line-height: 1.65;
+}
+
+.rb-tour-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+}
+
+.rb-tour-chain-code {
+    padding: 0.3rem 0.58rem;
+    border-radius: 0.55rem;
+    background: var(--rb-navy-950);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.rb-tour-chain-arrow {
+    color: var(--rb-accent);
+    font-size: 0.72rem;
+}
+
+.rb-tour-chain-more {
+    color: var(--rb-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.rb-tour-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+.rb-tour-card-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--rb-muted);
+    font-size: 0.78rem;
+}
+
+.rb-difficulty-easy {
+    border-color: transparent;
+    background: color-mix(in srgb, #1f8a5b 12%, var(--rb-surface));
+    color: #146c47;
+}
+
+.rb-difficulty-standard {
+    border-color: transparent;
+    background: var(--rb-accent-soft);
+    color: var(--rb-accent);
+}
+
+.rb-difficulty-expert {
+    border-color: color-mix(in srgb, var(--rb-gold) 45%, transparent);
+    background: color-mix(in srgb, var(--rb-gold) 18%, var(--rb-surface));
+    color: var(--rb-highlight-ink);
+}
+
+.rb-tour-legs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rb-tour-leg {
+    display: flex;
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-tour-leg.is-done {
+    border-color: color-mix(in srgb, #1f8a5b 32%, var(--rb-line));
+    background: color-mix(in srgb, #1f8a5b 5%, var(--rb-surface));
+}
+
+.rb-tour-leg-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 0.85rem;
+    background: var(--rb-navy-950);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+.rb-tour-leg.is-done .rb-tour-leg-num {
+    background: #1f8a5b;
+}
+
+.rb-tour-leg-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.rb-tour-leg-route {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.rb-tour-airport {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rb-tour-airport strong {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.rb-tour-airport small {
+    color: var(--rb-muted);
+    font-size: 0.76rem;
+    line-height: 1.35;
+}
+
+.rb-tour-leg-arrow {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: 4rem;
+    color: var(--rb-accent);
+}
+
+.rb-tour-leg-arrow span {
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rb-accent) 55%, transparent));
+}
+
+.rb-tour-leg-arrow i {
+    font-size: 0.95rem;
+}
+
+.rb-tour-leg-note {
+    margin: 0.65rem 0 0;
+    color: var(--rb-text-soft);
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+
+.rb-tour-leg-note i {
+    margin-right: 0.25rem;
+    color: var(--rb-accent);
+}
+
+.rb-tour-leg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+}
+
+.rb-progress-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+}
+
+.rb-progress-name {
+    display: block;
+    font-size: 0.98rem;
+    font-weight: 800;
+}
+
+.rb-progress-sub {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--rb-muted);
+    font-size: 0.76rem;
+}
+
+/* --------------------------------------------------------------------------
+   Awards
+   -------------------------------------------------------------------------- */
+
+.rb-award-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.4rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rb-award-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rb-shadow);
+}
+
+.rb-award-card.is-earned {
+    border-color: color-mix(in srgb, var(--rb-accent) 45%, var(--rb-line));
+    background: linear-gradient(165deg, color-mix(in srgb, var(--rb-accent) 6%, var(--rb-surface)) 0%, var(--rb-surface) 58%);
+}
+
+.rb-award-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.rb-award-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 1.05rem;
+    background: var(--rb-navy-950);
+    color: var(--rb-gold);
+    font-size: 1.35rem;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--rb-navy-950) 22%, transparent);
+}
+
+.rb-award-icon-sm {
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: 0.85rem;
+    font-size: 1.1rem;
+}
+
+.is-earned .rb-award-icon {
+    background: linear-gradient(135deg, var(--rb-accent), color-mix(in srgb, var(--rb-accent) 55%, var(--rb-navy-950)));
+    color: #fff;
+}
+
+.rb-award-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.rb-award-desc {
+    margin: 0;
+    color: var(--rb-text-soft);
+    font-size: 0.87rem;
+    line-height: 1.6;
+}
+
+.rb-award-target {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.35rem;
+    color: var(--rb-text-soft);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.rb-award-target i {
+    margin-top: 0.1rem;
+    color: var(--rb-accent);
+}
+
+.rb-award-progress {
+    margin-top: 0.2rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+/* --------------------------------------------------------------------------
+   Pilot profile and roster
+   -------------------------------------------------------------------------- */
+
+.rb-pilot-profile {
+    padding: 1.5rem;
+}
+
+.rb-pilot-profile-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.rb-pilot-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+    padding: 1.1rem 1.35rem;
+}
+
+.rb-pilot-strip-main {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.rb-pilot-strip-label {
+    display: block;
+    color: var(--rb-muted);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.rb-pilot-strip-name,
+.rb-pilot-profile-name {
+    display: block;
+    color: var(--rb-text);
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+}
+
+.rb-pilot-strip-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.15rem;
+    color: var(--rb-text-soft);
+    font-size: 0.84rem;
+}
+
+.rb-pilot-strip-stats strong {
+    color: var(--rb-text);
+}
+
+.rb-pilot-profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.95rem;
+    margin-top: 0.4rem;
+    color: var(--rb-muted);
+    font-size: 0.8rem;
+}
+
+.rb-pilot-profile-meta i {
+    margin-right: 0.25rem;
+    color: var(--rb-accent);
+}
+
+.rb-pilot-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 1.35rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rb-line);
+}
+
+.rb-pilot-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.95rem 1rem;
+    border-radius: 1rem;
+    background: var(--rb-bg-alt);
+}
+
+.rb-pilot-stat i {
+    margin-bottom: 0.2rem;
+    color: var(--rb-accent);
+    font-size: 1.05rem;
+}
+
+.rb-pilot-stat strong {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+}
+
+.rb-pilot-stat span {
+    color: var(--rb-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.rb-profile-award {
+    display: flex;
+    gap: 0.85rem;
+    height: 100%;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--rb-radius);
+    background: var(--rb-surface);
+    box-shadow: var(--rb-shadow-sm);
+}
+
+.rb-profile-award.is-earned {
+    border-color: color-mix(in srgb, #1f8a5b 32%, var(--rb-line));
+    background: color-mix(in srgb, #1f8a5b 5%, var(--rb-surface));
+}
+
+.rb-profile-award-title {
+    color: var(--rb-text);
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+.rb-profile-award-title a {
+    color: var(--rb-text);
+}
+
+.rb-profile-award-title a:hover {
+    color: var(--rb-accent);
+}
+
+.rb-profile-award-goal {
+    margin: 0.2rem 0 0.5rem;
+    color: var(--rb-muted);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.rb-roster-table {
+    --bs-table-bg: transparent;
+    margin: 0;
+    color: var(--rb-text);
+}
+
+.rb-roster-table thead th {
+    padding: 0.85rem 1.1rem;
+    border-bottom: 1px solid var(--rb-line);
+    background: var(--rb-bg-alt);
+    color: var(--rb-muted);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rb-roster-table tbody td {
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid var(--rb-line);
+    font-size: 0.88rem;
+    vertical-align: middle;
+}
+
+.rb-roster-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.rb-roster-table tbody tr.is-highlighted td {
+    background: var(--rb-accent-soft);
+}
+
+.rb-rank {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.1rem;
+    padding: 0.25rem 0.45rem;
+    border-radius: 0.6rem;
+    background: var(--rb-bg-alt);
+    color: var(--rb-text-soft);
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+.rb-rank-top {
+    background: var(--rb-navy-950);
+    color: var(--rb-gold);
+}
+
+.rb-roster-pilot {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.rb-roster-name {
+    font-weight: 700;
+}
+
+@media (max-width: 767.98px) {
+    .rb-pilot-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rb-event-card {
+        flex-direction: column;
+    }
+
+    .rb-event-date {
+        flex-direction: row;
+        align-self: flex-start;
+        gap: 0.4rem;
+        width: auto;
+        height: auto;
+        padding: 0.45rem 0.75rem;
+    }
+
+    .rb-event-date span {
+        margin: 0;
+    }
+
+    .rb-event-date strong {
+        font-size: 0.95rem;
+    }
+
+    .rb-tour-leg {
+        flex-direction: column;
+    }
+
+    .rb-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Pilot center and API key
+   -------------------------------------------------------------------------- */
+
+.rb-api-key {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    letter-spacing: 0.01em;
+}
+
+.rb-nav-signout {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.rb-nav-pilot-signin {
+    white-space: nowrap;
+}

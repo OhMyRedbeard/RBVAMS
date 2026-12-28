@@ -1,0 +1,18 @@
+{
+    "name": "Tours",
+    "slug": "tours",
+    "description": "Build multi-leg tours that give pilots a route to complete. Pilots can check their progress against their approved PIREPs.",
+    "version": "1.0.0",
+    "author": "RBVAMS",
+    "icon": "bi-map-fill",
+    "provider": "Modules\\Tours\\ToursServiceProvider",
+    "built_in": true,
+    "enabled_by_default": true,
+    "order": 10,
+    "public_nav": [
+        { "label": "Tours", "route": "tours.index", "active": "tours.*" }
+    ],
+    "admin_nav": [
+        { "label": "Tours", "route": "admin.tours.index", "active": "admin.tours.*" }
+    ]
+}

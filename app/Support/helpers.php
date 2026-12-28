@@ -1,0 +1,109 @@
+<?php
+
+use App\Modules\ModuleManager;
+use App\Services\Appearance;
+use App\Services\Settings;
+
+if (! function_exists('setting')) {
+    /**
+     * Read a setting stored in the database, with a safe fallback.
+     */
+    function setting(string $key, mixed $default = null): mixed
+    {
+        return app(Settings::class)->get($key, $default);
+    }
+}
+
+if (! function_exists('money')) {
+    /**
+     * Format an amount using the airline's currency symbol.
+     */
+    function money(float|int|string|null $amount, bool $absolute = false): string
+    {
+        $value = (float) ($amount ?? 0);
+        $symbol = (string) setting('currency.symbol', '$');
+        $sign = $value < 0 && ! $absolute ? '-' : '';
+
+        return $sign.$symbol.number_format(abs($value), 2);
+    }
+}
+
+if (! function_exists('appearance')) {
+    function appearance(): Appearance
+    {
+        return app(Appearance::class);
+    }
+}
+
+if (! function_exists('appearance_color')) {
+    function appearance_color(string $name): string
+    {
+        return appearance()->color($name);
+    }
+}
+
+if (! function_exists('appearance_wording')) {
+    function appearance_wording(string $key): string
+    {
+        return appearance()->wording($key);
+    }
+}
+
+if (! function_exists('appearance_image')) {
+    /**
+     * Public URL for an uploaded appearance image (logo, hero image, favicon).
+     */
+    function appearance_image(string $image): ?string
+    {
+        return appearance()->imageUrl($image);
+    }
+}
+
+if (! function_exists('theme_asset')) {
+    /**
+     * Build the public URL for a file inside the base theme's assets folder.
+     */
+    function theme_asset(string $path): string
+    {
+        $relative = ltrim(str_replace('\\', '/', trim($path)), '/');
+
+        $file = base_path('themes/base/assets/'.$relative);
+
+        if ($relative === '' || str_contains($relative, '..') || ! is_file($file)) {
+            return '';
+        }
+
+        return route('theme.asset', ['path' => $relative]).'?v='.filemtime($file);
+    }
+}
+
+if (! function_exists('module_enabled')) {
+    function module_enabled(string $slug): bool
+    {
+        return app(ModuleManager::class)->isEnabled($slug);
+    }
+}
+
+if (! function_exists('module_public_nav')) {
+    /**
+     * Navigation links contributed by enabled modules, for the public navbar.
+     *
+     * @return array<int, array{label: string, url: string, active: string}>
+     */
+    function module_public_nav(): array
+    {
+        return app(ModuleManager::class)->publicNav();
+    }
+}
+
+if (! function_exists('module_admin_nav')) {
+    /**
+     * Administration links contributed by enabled modules.
+     *
+     * @return array<int, array{label: string, url: string, active: string}>
+     */
+    function module_admin_nav(): array
+    {
+        return app(ModuleManager::class)->adminNav();
+    }
+}

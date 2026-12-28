@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests;
+
+use App\Models\AirframeType;
+use App\Models\Airport;
+use App\Models\Pilot;
+use App\Models\Pirep;
+use App\Models\User;
+use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+abstract class TestCase extends BaseTestCase
+{
+    protected function admin(): User
+    {
+        return User::query()->firstOrCreate(
+            ['email' => 'admin@example.test'],
+            ['name' => 'Test Admin', 'password' => Hash::make('password')],
+        );
+    }
+
+    protected function pilot(string $name = 'Jamie Cole', ?string $email = null, array $overrides = []): Pilot
+    {
+        $email = mb_strtolower(trim($email ?? Str::slug($name, '.').'@example.test'));
+
+        return Pilot::query()->firstOrCreate(
+            ['email' => $email],
+            array_merge([
+                'name' => $name,
+                'password' => 'password',
+                'is_active' => true,
+            ], $overrides),
+        );
+    }
+
+    protected function actingAsPilot(Pilot $pilot): static
+    {
+        return $this->actingAs($pilot, 'pilot');
+    }
+
+    protected function airport(string $icao, ?string $name = null, ?string $city = null, ?float $latitude = null, ?float $longitude = null): Airport
+    {
+        return Airport::query()->firstOrCreate(
+            ['icao' => $icao],
+            [
+                'iata' => null,
+                'name' => $name ?? $icao.' International Airport',
+                'city' => $city ?? $icao.' City',
+                'country' => 'US',
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+            ],
+        );
+    }
+
+    protected function airframe(string $icao = 'B738', int $capacity = 160, int $range = 3000, ?int $cargoCapacity = null): AirframeType
+    {
+        return AirframeType::query()->firstOrCreate(
+            ['icao_code' => $icao],
+            [
+                'manufacturer' => 'Boeing',
+                'name' => $icao === 'B77F' ? '777F' : '737-800',
+                'passenger_capacity' => $capacity,
+                'cargo_capacity_lbs' => $cargoCapacity,
+                'range_nm' => $range,
+                'cruise_speed_kts' => 450,
+            ],
+        );
+    }
+
+    protected function cargoAirframe(string $icao = 'B77F', int $seats = 2, int $range = 9000, int $cargoCapacity = 180000): AirframeType
+    {
+        return $this->airframe($icao, $seats, $range, $cargoCapacity);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function pirep(Airport $departure, Airport $arrival, array $overrides = []): Pirep
+    {
+        $airframe = $overrides['airframe_type_id'] ?? null;
+        unset($overrides['airframe_type_id']);
+
+        $airframe = $airframe !== null ? AirframeType::query()->findOrFail($airframe) : $this->airframe();
+
+        $defaults = [
+            'pilot_name' => 'Jamie Cole',
+            'pilot_email' => 'jamie@example.test',
+            'flight_number' => 'RBV101',
+            'airframe_type_id' => $airframe->id,
+            'airframe_name' => $airframe->full_name,
+            'departure_airport_id' => $departure->id,
+            'arrival_airport_id' => $arrival->id,
+            'flight_date' => '2026-12-20',
+            'flight_time_minutes' => 90,
+            'distance_nm' => 360,
+            'passengers' => 100,
+            'status' => Pirep::STATUS_APPROVED,
+            'reviewed_at' => now(),
+        ];
+
+        if (! empty($overrides['pilot_id'])) {
+            $pilot = Pilot::query()->find($overrides['pilot_id']);
+
+            if ($pilot !== null) {
+                $defaults['pilot_name'] = $overrides['pilot_name'] ?? $pilot->name;
+                $defaults['pilot_email'] = $overrides['pilot_email'] ?? $pilot->email;
+            }
+        }
+
+        return Pirep::query()->create(array_merge($defaults, $overrides));
+    }
+}

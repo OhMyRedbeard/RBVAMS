@@ -1,0 +1,18 @@
+{
+    "name": "Events",
+    "slug": "events",
+    "description": "Publish fly-ins, group flights and community nights. Pilots see what is coming up and can add their name to the list.",
+    "version": "1.0.0",
+    "author": "RBVAMS",
+    "icon": "bi-calendar-event-fill",
+    "provider": "Modules\\Events\\EventsServiceProvider",
+    "built_in": true,
+    "enabled_by_default": true,
+    "order": 20,
+    "public_nav": [
+        { "label": "Events", "route": "events.index", "active": "events.*" }
+    ],
+    "admin_nav": [
+        { "label": "Events", "route": "admin.events.index", "active": "admin.events.*" }
+    ]
+}

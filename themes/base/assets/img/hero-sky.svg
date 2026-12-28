@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Airliner climbing through dusk clouds">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#05111f"/>
+      <stop offset="0.5" stop-color="#0a2239"/>
+      <stop offset="1" stop-color="#153c5c"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.74" cy="0.68" r="0.42">
+      <stop offset="0" stop-color="#ffd7a1" stop-opacity="0.95"/>
+      <stop offset="0.18" stop-color="#ff8a55" stop-opacity="0.72"/>
+      <stop offset="0.48" stop-color="#c6303c" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#c6303c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloudFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6993b8" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#17324c" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="cloudMid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3e668c" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#0c2035" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="cloudNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b3a57"/>
+      <stop offset="1" stop-color="#061321"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd7a1" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="blurSoft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="blurTiny" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.2"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <rect width="1600" height="1000" fill="url(#sun)"/>
+
+  <!-- stars -->
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="880" cy="72" r="1.6"/>
+    <circle cx="1030" cy="128" r="1.2"/>
+    <circle cx="1210" cy="64" r="1.8"/>
+    <circle cx="1370" cy="152" r="1.3"/>
+    <circle cx="1478" cy="88" r="1.5"/>
+    <circle cx="941" cy="200" r="1.1"/>
+    <circle cx="1132" cy="228" r="1.4"/>
+    <circle cx="1284" cy="252" r="1.1"/>
+    <circle cx="1528" cy="216" r="1.6"/>
+    <circle cx="816" cy="156" r="1.1"/>
+    <circle cx="1408" cy="312" r="1.2"/>
+    <circle cx="1196" cy="346" r="1"/>
+  </g>
+
+  <!-- horizon haze -->
+  <ellipse cx="1210" cy="650" rx="620" ry="190" fill="#ff9a62" opacity="0.2" filter="url(#blurSoft)"/>
+
+  <!-- far clouds -->
+  <path d="M0 710 C140 650 250 690 360 664 C470 638 560 676 690 650 C820 624 910 668 1040 646 C1160 626 1260 660 1380 640 C1480 624 1540 650 1600 638 L1600 1000 L0 1000 Z" fill="url(#cloudFar)" opacity="0.75"/>
+  <path d="M0 760 C180 706 300 748 470 714 C620 684 720 736 900 708 C1060 684 1180 732 1340 704 C1460 684 1530 708 1600 698 L1600 1000 L0 1000 Z" fill="#4f789d" opacity="0.28" filter="url(#blurSoft)"/>
+
+  <!-- flight path -->
+  <path d="M560 560 C790 470 1010 388 1224 312" fill="none" stroke="url(#trail)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <path d="M515 590 C760 486 1000 395 1204 322" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5"/>
+
+  <!-- aircraft silhouette, angled up and to the right -->
+  <g transform="translate(1148 350) rotate(-19)">
+    <ellipse cx="26" cy="66" rx="118" ry="14" fill="#000000" opacity="0.25" filter="url(#blurTiny)"/>
+    <path d="M-112 20 C-62 8 28 -2 128 -8 C142 -9 150 0 142 10 L94 28 L38 34 L4 76 L-20 76 L-2 35 L-62 40 L-86 62 L-102 62 L-86 38 L-112 36 Z" fill="#f8f2e8"/>
+    <path d="M-112 20 C-62 8 28 -2 128 -8 C134 -8 139 -6 141 -3 C70 2 -22 12 -102 28 Z" fill="#c8102e"/>
+    <path d="M4 36 L30 34 L24 40 L0 42 Z" fill="#ffcf8a" opacity="0.95"/>
+    <circle cx="-82" cy="36" r="4.6" fill="#ff8a55"/>
+    <circle cx="-82" cy="24" r="3.4" fill="#ffd7a1"/>
+  </g>
+
+  <!-- mid clouds -->
+  <path d="M0 838 C150 788 270 816 420 786 C560 758 690 806 860 776 C1010 750 1140 794 1290 770 C1420 748 1520 774 1600 760 L1600 1000 L0 1000 Z" fill="url(#cloudMid)"/>
+  <path d="M0 888 C190 846 330 876 510 848 C680 822 810 866 990 842 C1150 820 1290 856 1440 834 C1510 824 1560 832 1600 826 L1600 1000 L0 1000 Z" fill="url(#cloudNear)"/>
+  <path d="M0 950 C240 916 420 944 640 922 C850 902 1040 936 1250 916 C1400 902 1520 920 1600 912 L1600 1000 L0 1000 Z" fill="#05111f"/>
+
+  <!-- light rim on clouds -->
+  <path d="M700 792 C780 776 850 784 910 778 C880 770 820 764 760 772 C730 776 712 784 700 792 Z" fill="#ffd7a1" opacity="0.35" filter="url(#blurTiny)"/>
+  <path d="M1180 780 C1250 770 1320 774 1380 770 C1340 764 1260 760 1200 768 Z" fill="#ffd7a1" opacity="0.3" filter="url(#blurTiny)"/>
+</svg>

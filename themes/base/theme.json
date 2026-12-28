@@ -1,0 +1,9 @@
+{
+    "name": "RBVAMS Base",
+    "slug": "base",
+    "version": "2.0.0",
+    "author": "RBVAMS",
+    "description": "The single base theme. Deep navy, signal red and warm paper by default, re-skinned in Admin → Appearance with your own colours, logo, hero image, wording and custom CSS.",
+    "parent": null,
+    "accent": "#c8102e"
+}
