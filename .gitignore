@@ -1,6 +1,7 @@
 *.log
 .DS_Store
 /rbvams-platform.zip
+/dist
 /server.pid
 .env
 .env.backup

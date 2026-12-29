@@ -72,7 +72,7 @@ See [themes/README.md](themes/README.md) for template and CSS details.
 
 ### Without terminal access
 
-Use the release archive (`rbvams-platform.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
+Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.0.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
 
 1. Upload and extract the archive on your server, then point your site's document root at the `public/` folder (for example, set the domain or subdomain document root to `/path/to/rbvams/public`). If your host does not let you change the document root, create a subdomain for RBVAMS and point it at `public/`, or ask your hosting support. The included `public/.htaccess` handles clean URLs on Apache and LiteSpeed. On Nginx, set the site root to `public/` and send requests to `index.php`.
 2. Create an empty MySQL database and database user in your hosting control panel (for example with phpMyAdmin). Add the user to the database, then note the exact database name, username, password, host and port shown there. Shared hosts often add an account prefix to database names and usernames. The installer does not create the database; it creates its tables inside the database you made.
@@ -117,6 +117,37 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 ```
+
+## Releases
+
+Versioned release archives are on the [Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) page. Each release includes:
+
+- `rbvams-vX.Y.Z.zip` — the complete installable archive, with `vendor/` and `public/build` inside. Use the same installation steps as above.
+- `rbvams-vX.Y.Z.zip.sha256` — the SHA-256 checksum for the zip.
+
+The archive contains a `VERSION` file with the release tag.
+
+### Publishing a release
+
+Maintainers publish a release by pushing a version tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.0.0.zip` and its checksum, and creates a GitHub Release with both files attached.
+
+To build an archive on your machine, run:
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+./scripts/build-release.sh v1.0.0
+```
+
+The zip and checksum are written to `dist/`. Build local releases from a clean, tagged commit. Run `composer install` again when you want the test and development packages back.
 
 ## Local development
 
