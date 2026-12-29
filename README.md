@@ -73,7 +73,7 @@ See [themes/README.md](themes/README.md) for template and CSS details.
 
 ### Without terminal access
 
-Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.1.1.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
+Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.1.2.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
 
 1. Upload and extract the archive on your server, then point your site's document root at the `public/` folder (for example, set the domain or subdomain document root to `/path/to/rbvams/public`). If your host does not let you change the document root, create a subdomain for RBVAMS and point it at `public/`, or ask your hosting support. The included `public/.htaccess` handles clean URLs on Apache and LiteSpeed. On Nginx, set the site root to `public/` and send requests to `index.php`.
 2. Create an empty MySQL database and database user in your hosting control panel (for example with phpMyAdmin). Add the user to the database, then note the exact database name, username, password, host and port shown there. Shared hosts often add an account prefix to database names and usernames. The installer does not create the database; it creates its tables inside the database you made.
@@ -143,11 +143,11 @@ The archive contains a `VERSION` file with the release tag.
 Maintainers publish a release by pushing a version tag:
 
 ```bash
-git tag v1.1.1
-git push origin v1.1.1
+git tag v1.1.2
+git push origin v1.1.2
 ```
 
-The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.1.1.zip` and its checksum, and creates a GitHub Release with both files attached.
+The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.1.2.zip` and its checksum, and creates a GitHub Release with both files attached.
 
 To build an archive on your machine, run:
 
@@ -155,7 +155,7 @@ To build an archive on your machine, run:
 composer install --no-dev --optimize-autoloader
 npm ci
 npm run build
-./scripts/build-release.sh v1.1.1
+./scripts/build-release.sh v1.1.2
 ```
 
 The zip and checksum are written to `dist/`. Build local releases from a clean, tagged commit. Run `composer install` again when you want the test and development packages back.
