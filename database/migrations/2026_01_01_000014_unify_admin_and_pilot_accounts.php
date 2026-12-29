@@ -91,18 +91,47 @@ return new class extends Migration
             });
         }
 
+        Schema::table('pireps', function (Blueprint $table) {
+            $table->dropForeign(['reviewed_by']);
+        });
+
+        Schema::table('finance_entries', function (Blueprint $table) {
+            $table->dropForeign(['created_by']);
+        });
+
+        $remap = [];
+
         foreach (DB::table('pilots')->where('is_admin', true)->orderBy('id')->get() as $admin) {
-            if (! DB::table('users')->where('email', $admin->email)->exists()) {
-                DB::table('users')->insert([
-                    'name' => $admin->name,
-                    'email' => $admin->email,
-                    'password' => $admin->password,
-                    'remember_token' => $admin->remember_token,
-                    'created_at' => $admin->created_at,
-                    'updated_at' => $admin->updated_at,
-                ]);
+            $existing = DB::table('users')->where('email', $admin->email)->first();
+
+            if ($existing !== null) {
+                $remap[(int) $admin->id] = (int) $existing->id;
+
+                continue;
             }
+
+            $remap[(int) $admin->id] = (int) DB::table('users')->insertGetId([
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'password' => $admin->password,
+                'remember_token' => $admin->remember_token,
+                'created_at' => $admin->created_at,
+                'updated_at' => $admin->updated_at,
+            ]);
         }
+
+        foreach ($remap as $pilotId => $userId) {
+            DB::table('pireps')->where('reviewed_by', $pilotId)->update(['reviewed_by' => $userId]);
+            DB::table('finance_entries')->where('created_by', $pilotId)->update(['created_by' => $userId]);
+        }
+
+        Schema::table('pireps', function (Blueprint $table) {
+            $table->foreign('reviewed_by')->references('id')->on('users')->nullOnDelete();
+        });
+
+        Schema::table('finance_entries', function (Blueprint $table) {
+            $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
+        });
 
         Schema::table('pilots', function (Blueprint $table) {
             $table->dropIndex(['is_admin']);

@@ -71,7 +71,24 @@ class AppearanceTest extends TestCase
         $this->assertGreaterThanOrEqual(4.5, Color::contrastRatio($gold[1], '#e9e4da'));
 
         // The live preview swatch page shows the same light header palette.
-        $this->get(route('admin.appearance.edit'))->assertOk()->assertSee('--pv-on-dark: #0b1b2b', false);
+        $this->get(route('admin.appearance.edit'))->assertOk()->assertSee('--pv-on-dark: #0b1b2b', false)->assertSee('--pv-on-dark-gold:', false);
+
+        // Mid-tone header colours keep the muted, faint and highlight tokens at AA contrast.
+        $this->actingAs($this->admin())->put(route('admin.appearance.update'), [
+            'colors' => $this->palette(['dark' => '#6b7280']),
+        ])->assertRedirect(route('admin.appearance.edit'));
+
+        $this->get('/')->assertOk();
+        $midCss = app(Appearance::class)->cssVariables();
+
+        foreach (['--rb-on-dark-soft', '--rb-on-dark-muted', '--rb-on-dark-faint', '--rb-on-dark-gold'] as $token) {
+            $this->assertSame(1, preg_match('/'.preg_quote($token, '/').': (#[0-9a-f]{6})/', $midCss, $match), $token);
+            $this->assertGreaterThanOrEqual(4.5, Color::contrastRatio($match[1], '#6b7280'), $token);
+        }
+
+        // A mid grey needs pure black ink, because neither white nor dark navy reaches 4.5:1.
+        $this->assertSame('#000000', Color::contrastText('#808080'));
+        $this->assertGreaterThanOrEqual(4.5, Color::contrastRatio(Color::contrastText('#808080'), '#808080'));
     }
 
     public function test_admin_can_save_colors_wording_and_custom_css(): void

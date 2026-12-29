@@ -104,15 +104,65 @@ class Color
     }
 
     /**
-     * Pick white or dark ink for text placed on the given background.
+     * Pick white or dark ink for text placed on the given background. For
+     * mid-tone backgrounds where neither reaches 4.5:1, fall back to pure
+     * black or pure white, whichever gives the stronger contrast.
      */
     public static function contrastText(string $background): string
     {
         $white = '#ffffff';
         $ink = '#0b1b2b';
+        $whiteRatio = self::contrastRatio($background, $white);
+        $inkRatio = self::contrastRatio($background, $ink);
 
-        return self::contrastRatio($background, $white) >= self::contrastRatio($background, $ink)
-            ? $white
-            : $ink;
+        if (max($whiteRatio, $inkRatio) >= 4.5) {
+            return $whiteRatio >= $inkRatio ? $white : $ink;
+        }
+
+        return $whiteRatio >= self::contrastRatio($background, '#000000') ? $white : '#000000';
+    }
+
+    /**
+     * Return $color when it meets the minimum contrast on $background. Otherwise
+     * blend it toward $fallback (the surface's primary ink) until it does. This
+     * keeps muted, faint and highlight tokens legible for any chosen header colour.
+     */
+    public static function ensureContrast(string $color, string $background, float $minimum = 4.5, ?string $fallback = null): string
+    {
+        if (self::contrastRatio($color, $background) >= $minimum) {
+            return $color;
+        }
+
+        $fallback = $fallback ?? self::contrastText($background);
+
+        if (self::contrastRatio($fallback, $background) < $minimum) {
+            $extreme = self::contrastRatio('#000000', $background) >= self::contrastRatio('#ffffff', $background) ? '#000000' : '#ffffff';
+
+            if (self::contrastRatio($extreme, $background) > self::contrastRatio($fallback, $background)) {
+                $fallback = $extreme;
+            }
+        }
+
+        if (self::contrastRatio($fallback, $background) < $minimum) {
+            return $fallback;
+        }
+
+        $low = 0.0;
+        $high = 1.0;
+        $best = $fallback;
+
+        for ($i = 0; $i < 14; $i++) {
+            $weight = ($low + $high) / 2;
+            $candidate = self::mix($color, $fallback, $weight);
+
+            if (self::contrastRatio($candidate, $background) >= $minimum) {
+                $high = $weight;
+                $best = $candidate;
+            } else {
+                $low = $weight;
+            }
+        }
+
+        return $best;
     }
 }

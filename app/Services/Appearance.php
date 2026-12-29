@@ -257,8 +257,15 @@ class Appearance
         // Text and lines for surfaces built from the dark colour. A light header
         // colour switches these tokens to dark ink so the navbar stays readable.
         $onDark = Color::contrastText($dark);
-        $onDarkIsLight = $onDark === '#ffffff';
-        $onDarkGold = $onDarkIsLight ? $highlight : Color::darken($highlight, 0.5);
+        $onDarkGold = Color::ensureContrast(
+            $onDark === '#ffffff' ? $highlight : Color::darken($highlight, 0.5),
+            $dark,
+            4.5,
+            $onDark,
+        );
+        $onDarkSoft = Color::ensureContrast(Color::mix($onDark, $dark, 0.15), $dark, 7.0, $onDark);
+        $onDarkMuted = Color::ensureContrast(Color::mix($onDark, $dark, 0.28), $dark, 4.5, $onDark);
+        $onDarkFaint = Color::ensureContrast(Color::mix($onDark, $dark, 0.4), $dark, 4.5, $onDark);
 
         $variables = [
             '--rb-red' => $primary,
@@ -271,9 +278,9 @@ class Appearance
             '--rb-navy-800' => Color::lighten($dark, 0.13),
             '--rb-navy-700' => Color::lighten($dark, 0.22),
             '--rb-on-dark' => $onDark,
-            '--rb-on-dark-soft' => Color::mix($onDark, $dark, 0.15),
-            '--rb-on-dark-muted' => Color::mix($onDark, $dark, 0.28),
-            '--rb-on-dark-faint' => Color::mix($onDark, $dark, 0.4),
+            '--rb-on-dark-soft' => $onDarkSoft,
+            '--rb-on-dark-muted' => $onDarkMuted,
+            '--rb-on-dark-faint' => $onDarkFaint,
             '--rb-on-dark-line' => Color::rgba($onDark, 0.16),
             '--rb-on-dark-line-strong' => Color::rgba($onDark, 0.28),
             '--rb-on-dark-hover' => Color::rgba($onDark, 0.08),

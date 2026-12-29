@@ -53,7 +53,7 @@ Route::get('/schedules', ScheduleController::class)->name('schedules.index');
 Route::get('/pilots', PilotController::class)->name('pilots.index');
 Route::get('/downloads', DownloadController::class)->name('downloads.index');
 Route::get('/register', [RegisterController::class, 'show'])->name('register');
-Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
 
 // One base theme: its static assets and the administrator's uploaded images.
 Route::get('/theme-assets/{path}', ThemeAssetController::class)

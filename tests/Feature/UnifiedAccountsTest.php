@@ -63,6 +63,27 @@ class UnifiedAccountsTest extends TestCase
         $this->assertGuest('pilot');
     }
 
+    public function test_registration_is_throttled_after_repeated_attempts(): void
+    {
+        for ($i = 0; $i < 6; $i++) {
+            $this->from(route('register'))->post(route('register.store'), [
+                'name' => '',
+                'email' => 'not-an-email',
+                'password' => 'short',
+                'password_confirmation' => 'different',
+            ])->assertRedirect(route('register'));
+        }
+
+        $this->from(route('register'))->post(route('register.store'), [
+            'name' => '',
+            'email' => 'not-an-email',
+            'password' => 'short',
+            'password_confirmation' => 'different',
+        ])->assertStatus(429);
+
+        $this->assertSame(0, Pilot::query()->count());
+    }
+
     public function test_guest_pages_link_to_registration_and_hide_the_admin_entry(): void
     {
         $this->get(route('pilot.login'))

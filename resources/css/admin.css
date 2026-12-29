@@ -1915,6 +1915,7 @@ body.adm-body {
     --pv-on-dark: #ffffff;
     --pv-on-dark-soft: rgba(255, 255, 255, 0.8);
     --pv-on-dark-line: rgba(255, 255, 255, 0.3);
+    --pv-on-dark-gold: #f1b24b;
     overflow: hidden;
     border: 1px solid var(--adm-line);
     border-radius: 1.1rem;
@@ -1983,7 +1984,7 @@ body.adm-body {
 .adm-preview-kicker {
     display: block;
     margin-bottom: 0.4rem;
-    color: var(--pv-highlight);
+    color: var(--pv-on-dark-gold);
     font-size: 0.55rem;
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -2005,7 +2006,7 @@ body.adm-body {
 }
 
 .adm-preview-title span.is-accent {
-    color: var(--pv-highlight);
+    color: var(--pv-on-dark-gold);
 }
 
 .adm-preview-lead {

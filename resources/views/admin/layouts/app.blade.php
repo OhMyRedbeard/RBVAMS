@@ -119,7 +119,7 @@
                 <div class="adm-topbar-actions">
                     <form method="POST" action="{{ route('admin.view-as-user.start') }}">
                         @csrf
-                        <button type="submit" class="btn adm-btn-outline adm-btn-sm adm-view-as-user" title="Preview the crew center as a regular user">
+                        <button type="submit" class="btn adm-btn-outline adm-btn-sm adm-view-as-user" title="Preview the crew center as a regular user" aria-label="View As User">
                             <i class="bi bi-eye" aria-hidden="true"></i><span class="d-none d-sm-inline">View As User</span>
                         </button>
                     </form>

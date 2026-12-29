@@ -78,12 +78,6 @@ class AdminUserController extends Controller
                 ->with('error', 'You cannot remove your own administrator access.');
         }
 
-        if (Pilot::query()->where('is_admin', true)->count() <= 1) {
-            return redirect()
-                ->route('admin.admins.index')
-                ->with('error', 'At least one administrator account must remain.');
-        }
-
         $name = $admin->name;
         $admin->forceFill(['is_admin' => false])->save();
 

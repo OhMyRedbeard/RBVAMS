@@ -87,20 +87,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(function (Request $request) {
             $route = $request->route();
             $middleware = $route !== null ? $route->gatherMiddleware() : [];
-            $usesPilotGuard = collect($middleware)->contains(
-                fn ($item) => is_string($item) && ($item === 'auth:pilot' || str_starts_with($item, 'auth:pilot:')),
-            );
             $isAdminRoute = $request->is('admin', 'admin/*') || collect($middleware)->contains('admin');
 
-            if ($isAdminRoute) {
-                return route('admin.login');
-            }
-
-            if ($usesPilotGuard || $request->is('pilot', 'pilot/*')) {
-                return route('pilot.login');
-            }
-
-            return route('pilot.login');
+            return route($isAdminRoute ? 'admin.login' : 'pilot.login');
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -202,8 +202,10 @@
                         <div class="adm-card-body pt-0">
                             @php
                                 $pvOnDark = \App\Support\Color::contrastText($previewColors['dark']);
+                                $pvOnDarkSoft = \App\Support\Color::ensureContrast(\App\Support\Color::mix($pvOnDark, $previewColors['dark'], 0.2), $previewColors['dark'], 7.0, $pvOnDark);
+                                $pvOnDarkGold = \App\Support\Color::ensureContrast($pvOnDark === '#ffffff' ? $previewColors['highlight'] : \App\Support\Color::darken($previewColors['highlight'], 0.5), $previewColors['dark'], 4.5, $pvOnDark);
                             @endphp
-                            <div class="adm-preview" data-brand-preview style="--pv-primary: {{ $previewColors['primary'] }}; --pv-dark: {{ $previewColors['dark'] }}; --pv-bg: {{ $previewColors['background'] }}; --pv-surface: {{ $previewColors['surface'] }}; --pv-text: {{ $previewColors['text'] }}; --pv-highlight: {{ $previewColors['highlight'] }}; --pv-on-dark: {{ $pvOnDark }}; --pv-on-dark-soft: {{ \App\Support\Color::mix($pvOnDark, $previewColors['dark'], 0.2) }}; --pv-on-dark-line: {{ \App\Support\Color::rgba($pvOnDark, 0.3) }};">
+                            <div class="adm-preview" data-brand-preview style="--pv-primary: {{ $previewColors['primary'] }}; --pv-dark: {{ $previewColors['dark'] }}; --pv-bg: {{ $previewColors['background'] }}; --pv-surface: {{ $previewColors['surface'] }}; --pv-text: {{ $previewColors['text'] }}; --pv-highlight: {{ $previewColors['highlight'] }}; --pv-on-dark: {{ $pvOnDark }}; --pv-on-dark-soft: {{ $pvOnDarkSoft }}; --pv-on-dark-line: {{ \App\Support\Color::rgba($pvOnDark, 0.3) }}; --pv-on-dark-gold: {{ $pvOnDarkGold }};">
                                 <div class="adm-preview-nav">
                                     <span class="adm-preview-mark">
                                         <img src="{{ $logoUrl }}" alt="" data-preview-for="logo" class="{{ $logoUrl ? '' : 'd-none' }}">
@@ -300,8 +302,16 @@
                 return (light + 0.05) / (dark + 0.05);
             };
 
-            const contrastText = (background) =>
-                contrastRatio(background, '#ffffff') >= contrastRatio(background, '#0b1b2b') ? '#ffffff' : '#0b1b2b';
+            const contrastText = (background) => {
+                const white = contrastRatio(background, '#ffffff');
+                const ink = contrastRatio(background, '#0b1b2b');
+
+                if (Math.max(white, ink) >= 4.5) {
+                    return white >= ink ? '#ffffff' : '#0b1b2b';
+                }
+
+                return white >= contrastRatio(background, '#000000') ? '#ffffff' : '#000000';
+            };
 
             const mixHex = (a, b, weight) => {
                 const first = hexToRgb(a);
@@ -309,6 +319,40 @@
                 const mixed = first.map((channel, index) => Math.round(channel + (second[index] - channel) * weight));
 
                 return '#' + mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('');
+            };
+
+            const ensureContrast = (color, background, minimum = 4.5, fallback = null) => {
+                if (contrastRatio(color, background) >= minimum) {
+                    return color;
+                }
+
+                let target = fallback || contrastText(background);
+
+                if (contrastRatio(target, background) < minimum && contrastRatio('#000000', background) > contrastRatio(target, background)) {
+                    target = '#000000';
+                }
+
+                if (contrastRatio(target, background) < minimum) {
+                    return target;
+                }
+
+                let low = 0;
+                let high = 1;
+                let best = target;
+
+                for (let i = 0; i < 14; i++) {
+                    const weight = (low + high) / 2;
+                    const candidate = mixHex(color, target, weight);
+
+                    if (contrastRatio(candidate, background) >= minimum) {
+                        high = weight;
+                        best = candidate;
+                    } else {
+                        low = weight;
+                    }
+                }
+
+                return best;
             };
 
             const setPreviewColor = (name, hex) => {
@@ -319,11 +363,20 @@
                 const cssName = name === 'background' ? 'bg' : name;
                 preview.style.setProperty('--pv-' + cssName, hex);
 
-                if (name === 'dark') {
-                    const onDark = contrastText(hex);
-                    preview.style.setProperty('--pv-on-dark', onDark);
-                    preview.style.setProperty('--pv-on-dark-soft', mixHex(onDark, hex, 0.2));
-                    preview.style.setProperty('--pv-on-dark-line', onDark === '#ffffff' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(11, 27, 43, 0.3)');
+                if (name === 'dark' || name === 'highlight') {
+                    const dark = preview.style.getPropertyValue('--pv-dark').trim();
+                    const highlight = preview.style.getPropertyValue('--pv-highlight').trim();
+
+                    if (/^#[0-9a-f]{6}$/i.test(dark) && /^#[0-9a-f]{6}$/i.test(highlight)) {
+                        const onDark = contrastText(dark);
+                        const goldBase = onDark === '#ffffff' ? highlight : mixHex(highlight, '#000000', 0.5);
+                        const line = onDark === '#ffffff' ? 'rgba(255, 255, 255, 0.3)' : onDark === '#000000' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(11, 27, 43, 0.3)';
+
+                        preview.style.setProperty('--pv-on-dark', onDark);
+                        preview.style.setProperty('--pv-on-dark-soft', ensureContrast(mixHex(onDark, dark, 0.2), dark, 7, onDark));
+                        preview.style.setProperty('--pv-on-dark-line', line);
+                        preview.style.setProperty('--pv-on-dark-gold', ensureContrast(goldBase, dark, 4.5, onDark));
+                    }
                 }
 
                 const swatch = document.querySelector('[data-preview-swatch="' + name + '"]');

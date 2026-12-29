@@ -30,7 +30,7 @@
     <a class="rb-skip-link" href="#main-content">Skip to content</a>
 
     @if (viewing_as_user())
-        <div class="rb-preview-bar" role="status">
+        <aside class="rb-preview-bar" aria-label="View As User preview">
             <div class="container">
                 <span class="rb-preview-note"><i class="bi bi-eye" aria-hidden="true"></i> Viewing as a user. Administrator tools are hidden.</span>
                 <form method="POST" action="{{ route('admin.view-as-user.stop') }}">
@@ -38,7 +38,7 @@
                     <button type="submit" class="rb-preview-exit"><i class="bi bi-shield-lock" aria-hidden="true"></i> Return to admin</button>
                 </form>
             </div>
-        </div>
+        </aside>
     @endif
 
     @hasSection('header')
