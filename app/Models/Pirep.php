@@ -62,7 +62,7 @@ class Pirep extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     /**
-     * WingACARS/phpVMS style numeric PIREP states.
+     * WingACARS-compatible numeric PIREP states.
      */
     public const STATE_CODES = [
         self::STATUS_IN_PROGRESS => 0,

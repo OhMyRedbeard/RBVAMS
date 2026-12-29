@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| WingACARS / phpVMS-compatible pilot API
+| WingACARS-compatible pilot API
 |--------------------------------------------------------------------------
 |
 | WingACARS sends the pilot's API key in the X-API-Key header. These routes

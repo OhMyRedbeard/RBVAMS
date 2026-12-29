@@ -2,7 +2,7 @@
 
 RBVAMS is a lean virtual airline platform built for pilots. Administrators create real pilot accounts, pilots sign in to book flights and file PIREPs, and the airline adds schedules from the routes pilots actually fly. Administrators keep one simple fleet, one company ledger and one appearance panel — no virtual airline bureaucracy.
 
-Built with PHP 8.3+, Laravel 13, MySQL/MariaDB and Bootstrap 5.3. RBVAMS is an original codebase inspired by the crew-center idea; it shares no code with PHPVMS.
+Built with PHP 8.3+, Laravel 13, MySQL/MariaDB and Bootstrap 5.3. RBVAMS is an original codebase inspired by other virtual airline management platforms; it does not use code from them.
 
 ## Pilot experience
 
@@ -12,7 +12,7 @@ Built with PHP 8.3+, Laravel 13, MySQL/MariaDB and Bootstrap 5.3. RBVAMS is an o
 - **File a PIREP** at `/pireps/new` — sign in and report the flight you flew, optionally linked to one of your open bookings. Enter flight time, distance, cruise altitude, remarks and either passengers carried or cargo pounds depending on the flight type. Pick a fare class when the schedule has more than one. Reports wait for admin review; a linked booking is marked as flown.
 - **Download livery links** at `/downloads` — every aircraft type links to its livery files.
 - **Pilot roster and record** at `/pilots` — the active pilot accounts ranked by approved flights and hours. Signed-in pilots see their own full record, awards and tour progress on the same page. There is no email lookup: pilot identity comes from the signed-in account.
-- **WingACARS** — pilots connect with the site URL and the personal API key from their pilot center. Open bookings appear as bids. WingACARS prefiles the flight, sends phase updates and position batches, files the PIREP and can cancel a flight; these actions update the pilot's PIREP and mark a linked booking as flown. The API implements the stock phpVMS 7 endpoints WingACARS expects.
+- **WingACARS** — pilots connect with the site URL and the personal API key from their pilot center. Open bookings appear as bids. WingACARS prefiles the flight, sends phase updates and position batches, files the PIREP and can cancel a flight; these actions update the pilot's PIREP and mark a linked booking as flown. The API implements the stock pilot endpoints WingACARS expects.
 - **Pilot modules** — enabled modules add pages such as Events (RSVP to fly-ins with your pilot account), Tours (ordered legs with automatic progress from your approved PIREPs), Destination of the Month (one destination each month; land there during the month, and complete every destination in a calendar year to earn that year's award) and Awards (earned from flights, hours or distance).
 
 ## Admin experience
@@ -195,7 +195,7 @@ themes/
 database/migrations/        core schema, including pilot accounts, fares, ACARS fields and built-in module tables
 resources/                  admin and installer views, admin CSS, JS entry point
 routes/web.php              public, pilot portal, admin and appearance/media routes
-routes/api.php              WingACARS / phpVMS 7-compatible pilot API routes
+routes/api.php              WingACARS-compatible pilot API routes
 tests/                      feature tests for core flows, pilot accounts, API, SimBrief, fares/cargo, appearance and modules
 ```
 
