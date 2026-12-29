@@ -94,6 +94,9 @@ class ModulesTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee(route('destinations.index'), false);
         $this->get('/pilots')->assertOk()->assertSee('Pilot roster');
         $this->get('/schedules')->assertOk();
+
+        // Guests must sign in before booking.
+        $this->logout();
         $this->get('/book')->assertRedirect(route('pilot.login'));
 
         // Unknown module slugs are handled gracefully.

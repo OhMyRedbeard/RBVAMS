@@ -51,7 +51,7 @@
                             </div>
 
                             <div class="rb-form-actions justify-content-between">
-                                <span class="rb-form-note">No account yet? Ask an administrator to create your pilot account.</span>
+                                <span class="rb-form-note">No account yet? <a href="{{ route('register') }}">Create a pilot account</a>.</span>
                                 <button type="submit" class="btn rb-btn-primary btn-lg">
                                     <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in
                                 </button>
@@ -61,6 +61,9 @@
 
                     <p class="rb-form-note text-center mt-3 mb-0">
                         <a href="{{ route('home') }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to the crew center</a>
+                    </p>
+                    <p class="rb-form-note text-center mt-2 mb-0">
+                        Airline administrators use this same account to reach the <a href="{{ route('admin.login') }}">admin panel</a>.
                     </p>
                 </div>
             </div>

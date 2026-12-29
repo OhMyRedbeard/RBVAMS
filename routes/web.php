@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\PirepController as AdminPirepController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\ScheduleFareController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\ViewController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\HomeController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\PilotAuthController;
 use App\Http\Controllers\PilotController;
 use App\Http\Controllers\PilotPortalController;
 use App\Http\Controllers\PirepController;
+use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\ThemeAssetController;
 use App\Http\Middleware\EnsurePilotIsActive;
@@ -50,6 +52,8 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/schedules', ScheduleController::class)->name('schedules.index');
 Route::get('/pilots', PilotController::class)->name('pilots.index');
 Route::get('/downloads', DownloadController::class)->name('downloads.index');
+Route::get('/register', [RegisterController::class, 'show'])->name('register');
+Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 
 // One base theme: its static assets and the administrator's uploaded images.
 Route::get('/theme-assets/{path}', ThemeAssetController::class)
@@ -103,8 +107,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [AuthController::class, 'login'])->name('login.attempt');
 
-    Route::middleware('auth')->group(function (): void {
+    Route::middleware(['auth', 'admin'])->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+
+        Route::post('view-as-user', [ViewController::class, 'start'])->name('view-as-user.start');
+        Route::post('view-as-user/exit', [ViewController::class, 'stop'])->name('view-as-user.stop');
 
         Route::get('/', DashboardController::class)->name('dashboard');
 

@@ -99,7 +99,7 @@
                     <a class="adm-view-site" href="{{ route('home') }}" target="_blank" rel="noopener">
                         <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open crew center
                     </a>
-                    <div class="adm-sidebar-version">RBVAMS v1.1.2 &middot; Laravel {{ app()->version() }}</div>
+                    <div class="adm-sidebar-version">RBVAMS v1.2.0 &middot; Laravel {{ app()->version() }}</div>
                 </div>
             </div>
         </aside>
@@ -116,7 +116,15 @@
                     </div>
                 </div>
 
-                <div class="adm-user dropdown">
+                <div class="adm-topbar-actions">
+                    <form method="POST" action="{{ route('admin.view-as-user.start') }}">
+                        @csrf
+                        <button type="submit" class="btn adm-btn-outline adm-btn-sm adm-view-as-user" title="Preview the crew center as a regular user">
+                            <i class="bi bi-eye" aria-hidden="true"></i><span class="d-none d-sm-inline">View As User</span>
+                        </button>
+                    </form>
+
+                    <div class="adm-user dropdown">
                     <button class="adm-user-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="adm-avatar">{{ $initials }}</span>
                         <span class="d-none d-sm-block">
@@ -143,6 +151,7 @@
                             </form>
                         </li>
                     </ul>
+                    </div>
                 </div>
             </header>
 

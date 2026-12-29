@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'api_key', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'api_key', 'is_active', 'is_admin'])]
 class Pilot extends Authenticatable
 {
     protected $attributes = [
         'is_active' => true,
+        'is_admin' => false,
     ];
 
     /**
@@ -31,6 +32,7 @@ class Pilot extends Authenticatable
         return [
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_admin' => 'boolean',
         ];
     }
 

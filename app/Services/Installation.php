@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Pilot;
 use App\Models\Setting;
-use App\Models\User;
 use Database\Seeders\AirportSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -275,11 +275,13 @@ class Installation
         $this->runArtisan('migrate', ['--force' => true], 'Database migration failed');
         $this->runArtisan('db:seed', ['--class' => AirportSeeder::class, '--force' => true], 'Airport seeding failed');
 
-        User::query()->updateOrCreate(
-            ['email' => $data['admin']['email']],
+        Pilot::query()->updateOrCreate(
+            ['email' => mb_strtolower(trim($data['admin']['email']))],
             [
                 'name' => $data['admin']['name'],
                 'password' => Hash::make($data['admin']['password']),
+                'is_active' => true,
+                'is_admin' => true,
             ],
         );
 

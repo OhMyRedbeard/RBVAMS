@@ -211,9 +211,12 @@
                             <h2 class="rb-panel-title">See your own pilot record</h2>
                             <p class="rb-panel-sub mb-0">Sign in to your pilot account to see your approved totals, awards and tour progress. The roster below lists every active pilot at the airline.</p>
                         </div>
-                        <div class="col-lg-4 text-lg-end">
+                        <div class="col-lg-4 d-flex flex-wrap flex-lg-column flex-xl-row justify-content-lg-end gap-2">
                             <a class="btn rb-btn-primary btn-lg" href="{{ route('pilot.login') }}">
                                 <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Pilot sign in
+                            </a>
+                            <a class="btn rb-btn-outline btn-lg" href="{{ route('register') }}">
+                                <i class="bi bi-person-plus" aria-hidden="true"></i> Create account
                             </a>
                         </div>
                     </div>

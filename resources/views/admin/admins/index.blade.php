@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Administrators</p>
             <h2>Administrators</h2>
-            <p>People who can sign in to the admin panel. Pilot accounts for the crew center and WingACARS are managed separately under Pilots.</p>
+            <p>Administrator accounts are pilot accounts with admin access. Each administrator signs in once and uses the same email and password for the admin panel, flight bookings, PIREPs and WingACARS.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-primary" href="{{ route('admin.admins.create') }}">
@@ -57,10 +57,10 @@
                                         @if ($admin->is(auth()->user()))
                                             <span class="adm-badge adm-badge-neutral">Current account</span>
                                         @else
-                                            <form method="POST" action="{{ route('admin.admins.destroy', $admin) }}" onsubmit="return confirm('Remove the administrator account for {{ $admin->name }}?');">
+                                            <form method="POST" action="{{ route('admin.admins.destroy', $admin) }}" onsubmit="return confirm('Remove administrator access from {{ $admin->name }}? The account stays active as a pilot account.');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn adm-btn-danger adm-btn-sm"><i class="bi bi-trash3" aria-hidden="true"></i> Remove</button>
+                                                <button type="submit" class="btn adm-btn-danger adm-btn-sm"><i class="bi bi-person-dash" aria-hidden="true"></i> Remove admin access</button>
                                             </form>
                                         @endif
                                     </div>

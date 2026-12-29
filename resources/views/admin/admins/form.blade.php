@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> <a href="{{ route('admin.admins.index') }}">Administrators</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> {{ $admin->exists ? 'Edit' : 'Add' }}</p>
             <h2>{{ $admin->exists ? 'Edit administrator' : 'Add administrator' }}</h2>
-            <p>{{ $admin->exists ? ($admin->is(auth()->user()) ? 'Update your own name, email or password.' : 'Update this administrator’s details or set a new password.') : 'Create another account that can sign in to the admin panel. All administrators have the same full access.' }}</p>
+            <p>{{ $admin->exists ? ($admin->is(auth()->user()) ? 'Update your own name, email or password. They are also your pilot sign-in details for bookings and PIREPs.' : 'Update this administrator’s details or set a new password. The same login also works on the pilot center.') : 'Create another pilot account with admin access. It signs in to the admin panel and the crew center with the same email and password. All administrators have the same full access.' }}</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-outline" href="{{ route('admin.admins.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to administrators</a>
@@ -33,6 +33,7 @@
                         <label class="form-label" for="email">Email address <span class="adm-required" aria-hidden="true">*</span></label>
                         <input type="email" name="email" id="email" value="{{ old('email', $admin->email) }}" maxlength="255" required autocomplete="email" class="form-control @error('email') is-invalid @enderror" placeholder="admin@example.com">
                         @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <div class="form-text">Used for both the admin panel and the pilot center.</div>
                     </div>
 
                     <div class="col-md-6">

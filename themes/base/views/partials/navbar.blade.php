@@ -1,6 +1,6 @@
 @php
     $publicModuleNav = module_public_nav();
-    $currentPilot = auth('pilot')->user();
+    $currentPilot = current_pilot();
 @endphp
 <header class="rb-nav-wrap">
     <nav class="navbar navbar-expand-xxl rb-nav" aria-label="Main navigation">
@@ -70,11 +70,13 @@
                         </li>
                     @endif
 
-                    <li class="nav-item ms-xxl-2">
-                        <a class="rb-nav-admin" href="{{ route('admin.dashboard') }}">
-                            <i class="bi bi-shield-lock" aria-hidden="true"></i> Admin
-                        </a>
-                    </li>
+                    @if (is_admin_user())
+                        <li class="nav-item ms-xxl-2">
+                            <a class="rb-nav-admin" href="{{ route('admin.dashboard') }}">
+                                <i class="bi bi-shield-lock" aria-hidden="true"></i> Admin
+                            </a>
+                        </li>
+                    @endif
                 </ul>
             </div>
         </div>

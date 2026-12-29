@@ -58,9 +58,11 @@ body.adm-body {
     --bs-offcanvas-width: 268px;
     width: 268px !important;
     border: 0 !important;
+    /* Bootstrap's responsive offcanvas sets background-color: transparent at
+       desktop widths, so the sidebar colour needs !important to stay dark. */
     background:
         radial-gradient(420px 260px at 0% 100%, rgba(200, 16, 46, 0.22), transparent 70%),
-        var(--adm-sidebar);
+        var(--adm-sidebar) !important;
     color: var(--adm-sidebar-text);
 }
 
@@ -274,6 +276,20 @@ body.adm-body {
     margin: 0.1rem 0 0;
     color: var(--adm-muted);
     font-size: 0.72rem;
+}
+
+.adm-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+}
+
+.adm-view-as-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
 }
 
 .adm-menu-btn {
@@ -1896,6 +1912,9 @@ body.adm-body {
 }
 
 .adm-preview {
+    --pv-on-dark: #ffffff;
+    --pv-on-dark-soft: rgba(255, 255, 255, 0.8);
+    --pv-on-dark-line: rgba(255, 255, 255, 0.3);
     overflow: hidden;
     border: 1px solid var(--adm-line);
     border-radius: 1.1rem;
@@ -1909,7 +1928,7 @@ body.adm-body {
     gap: 0.5rem;
     padding: 0.65rem 0.75rem;
     background: var(--pv-dark);
-    color: #fff;
+    color: var(--pv-on-dark);
 }
 
 .adm-preview-mark {
@@ -1958,7 +1977,7 @@ body.adm-body {
 .adm-preview-hero {
     padding: 1.1rem 1rem 1.15rem;
     background: linear-gradient(160deg, var(--pv-dark) 0%, color-mix(in srgb, var(--pv-dark) 82%, var(--pv-primary)) 100%);
-    color: #fff;
+    color: var(--pv-on-dark);
 }
 
 .adm-preview-kicker {
@@ -1973,7 +1992,7 @@ body.adm-body {
 
 .adm-preview-title {
     margin-bottom: 0.45rem;
-    color: #fff;
+    color: var(--pv-on-dark);
     font-size: 1.22rem;
     font-weight: 800;
     line-height: 1.08;
@@ -1982,7 +2001,7 @@ body.adm-body {
 }
 
 .adm-preview-title span {
-    color: #fff;
+    color: var(--pv-on-dark);
 }
 
 .adm-preview-title span.is-accent {
@@ -1991,7 +2010,7 @@ body.adm-body {
 
 .adm-preview-lead {
     margin: 0 0 0.8rem;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--pv-on-dark-soft);
     font-size: 0.7rem;
     line-height: 1.5;
 }
@@ -2018,8 +2037,8 @@ body.adm-body {
 }
 
 .adm-preview-ghost {
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: #fff;
+    border: 1px solid var(--pv-on-dark-line);
+    color: var(--pv-on-dark);
 }
 
 .adm-preview-cards {

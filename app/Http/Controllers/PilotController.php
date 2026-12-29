@@ -6,7 +6,6 @@ use App\Models\Pilot;
 use App\Modules\ModuleManager;
 use App\Services\PilotService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Modules\Awards\Models\Award;
 use Modules\Destinations\Services\DestinationProgress;
 use Modules\Tours\Models\Tour;
@@ -19,7 +18,7 @@ class PilotController extends Controller
         $roster = $pilots->roster();
 
         /** @var Pilot|null $currentPilot */
-        $currentPilot = Auth::guard('pilot')->user();
+        $currentPilot = current_pilot();
         $selectedPilot = $currentPilot;
         $selected = null;
         $awards = null;

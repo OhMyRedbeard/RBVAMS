@@ -30,7 +30,7 @@
             <section class="adm-login-form">
                 <span class="adm-badge adm-badge-accent mb-3">Administration</span>
                 <h1>Welcome back, captain.</h1>
-                <p>Sign in with an administrator account to manage the airline.</p>
+                <p>Sign in with an administrator account to manage the airline. The same account also signs in at the pilot sign-in page to book flights and file PIREPs.</p>
 
                 @if (session('status'))
                     <div class="adm-alert adm-alert-success" role="status">

@@ -61,6 +61,13 @@ class PilotController extends Controller
     {
         $data = $this->validated($request, $pilot);
 
+        if ($pilot->is($request->user()) && ! $data['is_active']) {
+            return redirect()
+                ->route('admin.pilots.edit', $pilot)
+                ->withErrors(['is_active' => 'You cannot deactivate your own account.'])
+                ->withInput();
+        }
+
         if (empty($data['password'])) {
             unset($data['password']);
         }
@@ -72,8 +79,20 @@ class PilotController extends Controller
             ->with('success', "{$pilot->name}'s pilot account was updated.");
     }
 
-    public function destroy(Pilot $pilot): RedirectResponse
+    public function destroy(Request $request, Pilot $pilot): RedirectResponse
     {
+        if ($pilot->is_admin) {
+            return redirect()
+                ->route('admin.pilots.index')
+                ->with('error', 'Administrator accounts are managed under Administrators. Remove admin access there first.');
+        }
+
+        if ($pilot->is($request->user())) {
+            return redirect()
+                ->route('admin.pilots.index')
+                ->with('error', 'You cannot remove your own account.');
+        }
+
         $name = $pilot->name;
 
         DB::transaction(function () use ($pilot): void {

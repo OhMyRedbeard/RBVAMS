@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureInstalled;
+use App\Http\Middleware\PreviewAsUser;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -75,6 +77,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsureInstalled::class,
+            PreviewAsUser::class,
+        ]);
+
+        $middleware->alias([
+            'admin' => EnsureAdmin::class,
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request) {
@@ -83,12 +90,17 @@ return Application::configure(basePath: dirname(__DIR__))
             $usesPilotGuard = collect($middleware)->contains(
                 fn ($item) => is_string($item) && ($item === 'auth:pilot' || str_starts_with($item, 'auth:pilot:')),
             );
+            $isAdminRoute = $request->is('admin', 'admin/*') || collect($middleware)->contains('admin');
+
+            if ($isAdminRoute) {
+                return route('admin.login');
+            }
 
             if ($usesPilotGuard || $request->is('pilot', 'pilot/*')) {
                 return route('pilot.login');
             }
 
-            return route('admin.login');
+            return route('pilot.login');
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {

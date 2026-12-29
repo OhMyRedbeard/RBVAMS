@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Pilot;
 use App\Modules\ModuleManager;
 use App\Services\Appearance;
 use App\Services\Settings;
+use Illuminate\Support\Facades\Auth;
 
 if (! function_exists('setting')) {
     /**
@@ -74,6 +76,48 @@ if (! function_exists('theme_asset')) {
         }
 
         return route('theme.asset', ['path' => $relative]).'?v='.filemtime($file);
+    }
+}
+
+if (! function_exists('viewing_as_user')) {
+    /**
+     * True while an administrator uses the "View As User" preview mode.
+     */
+    function viewing_as_user(): bool
+    {
+        $user = Auth::guard('pilot')->user();
+
+        return $user instanceof Pilot
+            && $user->is_admin
+            && session('admin.view_as_user', false) === true;
+    }
+}
+
+if (! function_exists('current_pilot')) {
+    /**
+     * The signed-in pilot account, or null for guests and during the
+     * administrator's "View As User" preview. Public pages must use this
+     * helper so the preview shows exactly what a regular visitor sees.
+     */
+    function current_pilot(): ?Pilot
+    {
+        if (viewing_as_user()) {
+            return null;
+        }
+
+        $user = Auth::guard('pilot')->user();
+
+        return $user instanceof Pilot ? $user : null;
+    }
+}
+
+if (! function_exists('is_admin_user')) {
+    /**
+     * True only for a signed-in administrator who is not in preview mode.
+     */
+    function is_admin_user(): bool
+    {
+        return current_pilot()?->is_admin === true;
     }
 }
 

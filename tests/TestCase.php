@@ -6,18 +6,23 @@ use App\Models\AirframeType;
 use App\Models\Airport;
 use App\Models\Pilot;
 use App\Models\Pirep;
-use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 abstract class TestCase extends BaseTestCase
 {
-    protected function admin(): User
+    protected function admin(): Pilot
     {
-        return User::query()->firstOrCreate(
+        return Pilot::query()->firstOrCreate(
             ['email' => 'admin@example.test'],
-            ['name' => 'Test Admin', 'password' => Hash::make('password')],
+            [
+                'name' => 'Test Admin',
+                'password' => Hash::make('password'),
+                'is_active' => true,
+                'is_admin' => true,
+            ],
         );
     }
 
@@ -38,6 +43,16 @@ abstract class TestCase extends BaseTestCase
     protected function actingAsPilot(Pilot $pilot): static
     {
         return $this->actingAs($pilot, 'pilot');
+    }
+
+    /**
+     * Sign out the current test user. Admin and pilot sessions share one guard.
+     */
+    protected function logout(): static
+    {
+        Auth::guard('pilot')->logout();
+
+        return $this;
     }
 
     protected function airport(string $icao, ?string $name = null, ?string $city = null, ?float $latitude = null, ?float $longitude = null): Airport

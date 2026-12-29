@@ -6,7 +6,7 @@ use App\Models\FinanceEntry;
 use App\Models\Pirep;
 use App\Models\Schedule;
 use App\Models\ScheduleFare;
-use App\Models\User;
+use App\Models\Pilot;
 use App\Support\Money;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,7 @@ class PirepReviewer
      *
      * @return array{schedule: Schedule, created: bool, revenue: string, fare: ScheduleFare|null, fare_name: string, category: string}
      */
-    public function approve(Pirep $pirep, User $reviewer): array
+    public function approve(Pirep $pirep, Pilot $reviewer): array
     {
         return DB::transaction(function () use ($pirep, $reviewer): array {
             $locked = Pirep::query()
@@ -162,7 +162,7 @@ class PirepReviewer
         ];
     }
 
-    public function reject(Pirep $pirep, User $reviewer, ?string $note = null): Pirep
+    public function reject(Pirep $pirep, Pilot $reviewer, ?string $note = null): Pirep
     {
         return DB::transaction(function () use ($pirep, $reviewer, $note): Pirep {
             $locked = Pirep::query()->lockForUpdate()->findOrFail($pirep->getKey());

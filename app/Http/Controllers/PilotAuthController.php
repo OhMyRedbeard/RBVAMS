@@ -16,7 +16,7 @@ class PilotAuthController extends Controller
 {
     public function showLogin(): View|RedirectResponse
     {
-        $pilot = Auth::guard('pilot')->user();
+        $pilot = current_pilot();
 
         if ($pilot !== null && $pilot->is_active) {
             return redirect()->route('pilot.dashboard');
@@ -61,6 +61,7 @@ class PilotAuthController extends Controller
         ], $remember)) {
             RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
+            $request->session()->forget('admin.view_as_user');
 
             return redirect()->intended(route('pilot.dashboard'));
         }

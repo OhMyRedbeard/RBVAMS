@@ -269,6 +269,8 @@ class PilotModulesTest extends TestCase
         $this->actingAs($admin)->post(route('admin.events.store'), $payload)->assertSessionHas('success');
         $this->assertDatabaseHas('events', ['slug' => 'winter-lights-fly-in-2']);
 
+        $this->logout();
+
         $public = $this->get('/events');
         $public->assertOk();
         $public->assertSee('Winter Lights Fly-In');
@@ -449,6 +451,8 @@ class PilotModulesTest extends TestCase
         $this->assertSame('First leg', $tour->legs[0]->note);
         $this->assertNull($tour->legs[1]->note);
 
+        $this->logout();
+
         $this->get('/tours')->assertOk()->assertSee('Great Lakes Loop')->assertSee('Expert')->assertSee('Featured');
 
         // Guests see a sign-in prompt instead of an email lookup.
@@ -600,6 +604,7 @@ class PilotModulesTest extends TestCase
         $this->assertSame(5, Award::query()->count());
 
         // Guests see the catalogue and a sign-in prompt, not an email lookup.
+        $this->logout();
         $catalogue = $this->get('/awards');
         $catalogue->assertOk();
         $catalogue->assertSeeInOrder(['First Flight', 'Regular', 'Century Club', 'Globe Trotter']);

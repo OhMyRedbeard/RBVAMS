@@ -75,4 +75,44 @@ class Color
 
         return sprintf('rgba(%d, %d, %d, %s)', $red, $green, $blue, rtrim(rtrim(number_format($alpha, 3, '.', ''), '0'), '.') ?: '0');
     }
+
+    /**
+     * Relative luminance (WCAG 2.x), from 0 for black to 1 for white.
+     */
+    public static function luminance(string $hex): float
+    {
+        $channels = array_map(static function (int $value): float {
+            $channel = $value / 255;
+
+            return $channel <= 0.03928
+                ? $channel / 12.92
+                : (($channel + 0.055) / 1.055) ** 2.4;
+        }, self::rgb($hex));
+
+        return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+    }
+
+    /**
+     * WCAG contrast ratio between two colours, from 1 to 21.
+     */
+    public static function contrastRatio(string $a, string $b): float
+    {
+        $light = max(self::luminance($a), self::luminance($b));
+        $dark = min(self::luminance($a), self::luminance($b));
+
+        return ($light + 0.05) / ($dark + 0.05);
+    }
+
+    /**
+     * Pick white or dark ink for text placed on the given background.
+     */
+    public static function contrastText(string $background): string
+    {
+        $white = '#ffffff';
+        $ink = '#0b1b2b';
+
+        return self::contrastRatio($background, $white) >= self::contrastRatio($background, $ink)
+            ? $white
+            : $ink;
+    }
 }

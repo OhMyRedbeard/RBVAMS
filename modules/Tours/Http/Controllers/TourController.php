@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Services\PilotService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Modules\Tours\Models\Tour;
 use Modules\Tours\Services\TourProgress;
 
@@ -30,7 +29,7 @@ class TourController extends Controller
 
         $tour->load(['legs.departureAirport', 'legs.arrivalAirport']);
 
-        $currentPilot = Auth::guard('pilot')->user();
+        $currentPilot = current_pilot();
         $pilot = null;
         $progress = null;
 

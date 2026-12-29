@@ -10,6 +10,18 @@
     --rb-navy-900: #0a1b2e;
     --rb-navy-800: #10293f;
     --rb-navy-700: #173a57;
+
+    /* Ink and lines for surfaces built from --rb-navy-* (navbar, footer, hero, page heads).
+       Appearance::cssVariables() swaps these to dark ink when the header colour is light. */
+    --rb-on-dark: #fff;
+    --rb-on-dark-soft: rgba(255, 255, 255, 0.8);
+    --rb-on-dark-muted: rgba(255, 255, 255, 0.7);
+    --rb-on-dark-faint: rgba(255, 255, 255, 0.58);
+    --rb-on-dark-line: rgba(255, 255, 255, 0.16);
+    --rb-on-dark-line-strong: rgba(255, 255, 255, 0.26);
+    --rb-on-dark-hover: rgba(255, 255, 255, 0.08);
+    --rb-on-dark-active: rgba(255, 255, 255, 0.13);
+    --rb-on-dark-gold: #f1b24b;
     --rb-red: #c8102e;
     --rb-red-dark: #a30f25;
     --rb-gold: #f1b24b;
@@ -89,6 +101,62 @@ html {
     top: 1rem;
 }
 
+/* Preview strip shown while an administrator uses View As User. */
+.rb-preview-bar {
+    position: relative;
+    z-index: 1040;
+    background: #111827;
+    color: #fff;
+    font-size: 0.85rem;
+}
+
+.rb-preview-bar .container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    min-height: 2.75rem;
+    padding-block: 0.45rem;
+}
+
+.rb-preview-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: rgba(255, 255, 255, 0.88);
+    font-weight: 600;
+}
+
+.rb-preview-note i {
+    color: #f1b24b;
+}
+
+.rb-preview-bar form {
+    margin: 0;
+}
+
+.rb-preview-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    background: #fff;
+    color: #0b1b2b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rb-preview-exit:hover,
+.rb-preview-exit:focus-visible {
+    border-color: #f1b24b;
+    background: #f1b24b;
+    color: #0b1b2b;
+}
+
 /* --------------------------------------------------------------------------
    Navigation
    -------------------------------------------------------------------------- */
@@ -107,7 +175,7 @@ html {
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     text-decoration: none;
     min-width: 0;
 }
@@ -135,7 +203,7 @@ html {
 }
 
 .rb-brand-name {
-    color: #fff;
+    color: var(--rb-on-dark);
     font-size: 1rem;
     font-weight: 800;
     letter-spacing: -0.015em;
@@ -147,7 +215,7 @@ html {
 
 .rb-brand-sub {
     margin-top: 0.22rem;
-    color: rgba(255, 255, 255, 0.52);
+    color: var(--rb-on-dark-faint);
     font-size: 0.66rem;
     font-weight: 700;
     letter-spacing: 0.17em;
@@ -157,7 +225,7 @@ html {
 .rb-nav .nav-link {
     padding: 0.55rem 0.85rem !important;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.74);
+    color: var(--rb-on-dark-muted);
     font-size: 0.92rem;
     font-weight: 600;
     white-space: nowrap;
@@ -166,13 +234,13 @@ html {
 
 .rb-nav .nav-link:hover,
 .rb-nav .nav-link:focus-visible {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.07);
+    color: var(--rb-on-dark);
+    background: var(--rb-on-dark-hover);
 }
 
 .rb-nav .nav-link.active {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.11);
+    color: var(--rb-on-dark);
+    background: var(--rb-on-dark-active);
 }
 
 .rb-nav-admin {
@@ -180,9 +248,9 @@ html {
     align-items: center;
     gap: 0.45rem;
     padding: 0.5rem 1rem !important;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--rb-on-dark-line-strong);
     border-radius: 999px;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     font-size: 0.86rem;
     font-weight: 600;
     transition: background-color 0.18s ease, border-color 0.18s ease;
@@ -201,15 +269,15 @@ html {
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border: 1px solid var(--rb-on-dark-line-strong);
     border-radius: 0.85rem;
     background: transparent;
-    color: #fff;
+    color: var(--rb-on-dark);
     font-size: 1.4rem;
 }
 
 .rb-toggler:focus {
-    box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--rb-on-dark) 18%, transparent);
 }
 
 @media (max-width: 1399.98px) {
@@ -291,18 +359,33 @@ html {
 
 .btn.rb-btn-ghost {
     padding: 0.78rem 1.4rem;
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    background: rgba(255, 255, 255, 0.06);
-    color: #fff;
+    border: 1px solid var(--rb-on-dark-line-strong);
+    background: var(--rb-on-dark-hover);
+    color: var(--rb-on-dark);
     font-weight: 600;
     backdrop-filter: blur(6px);
 }
 
 .btn.rb-btn-ghost:hover,
 .btn.rb-btn-ghost:focus-visible {
-    border-color: rgba(255, 255, 255, 0.48);
-    background: rgba(255, 255, 255, 0.14);
-    color: #fff;
+    border-color: color-mix(in srgb, var(--rb-on-dark) 48%, transparent);
+    background: var(--rb-on-dark-active);
+    color: var(--rb-on-dark);
+}
+
+/* Ghost buttons inside light cards need light-surface ink instead. */
+.rb-panel .btn.rb-btn-ghost {
+    border-color: var(--rb-line-strong);
+    background: transparent;
+    color: var(--rb-text);
+    backdrop-filter: none;
+}
+
+.rb-panel .btn.rb-btn-ghost:hover,
+.rb-panel .btn.rb-btn-ghost:focus-visible {
+    border-color: var(--rb-text);
+    background: var(--rb-text);
+    color: var(--rb-surface);
 }
 
 .btn.rb-btn-outline {
@@ -365,7 +448,7 @@ html {
     overflow: hidden;
     padding: clamp(3.4rem, 8vw, 7rem) 0 clamp(4rem, 8vw, 6.5rem);
     background: var(--rb-navy-950);
-    color: #fff;
+    color: var(--rb-on-dark);
 }
 
 .rb-hero-art {
@@ -401,7 +484,7 @@ html {
     align-items: center;
     gap: 0.6rem;
     margin-bottom: 1.25rem;
-    color: var(--rb-gold);
+    color: var(--rb-on-dark-gold);
     font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.16em;
@@ -412,13 +495,13 @@ html {
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 50%;
-    background: var(--rb-gold);
-    box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--rb-gold) 18%, transparent);
+    background: var(--rb-on-dark-gold);
+    box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--rb-on-dark-gold) 18%, transparent);
 }
 
 .rb-hero-title {
     margin-bottom: 1.35rem;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     font-size: clamp(2.6rem, 5.6vw, 4.6rem);
     font-weight: 800;
     line-height: 1.02;
@@ -427,8 +510,8 @@ html {
 
 .rb-hero-title span {
     display: inline-block;
-    color: var(--rb-gold);
-    background: linear-gradient(95deg, color-mix(in srgb, var(--rb-gold) 55%, #ffffff) 10%, var(--rb-gold) 95%);
+    color: var(--rb-on-dark-gold);
+    background: linear-gradient(95deg, color-mix(in srgb, var(--rb-on-dark-gold) 70%, var(--rb-on-dark)) 10%, var(--rb-on-dark-gold) 95%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -437,7 +520,7 @@ html {
 .rb-hero-lead {
     max-width: 36rem;
     margin-bottom: 2rem;
-    color: rgba(255, 255, 255, 0.79);
+    color: var(--rb-on-dark-soft);
     font-size: clamp(1.02rem, 1.4vw, 1.18rem);
     line-height: 1.68;
 }
@@ -455,7 +538,7 @@ html {
     max-width: 34rem;
     margin-top: 2.6rem;
     padding-top: 1.6rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 1px solid var(--rb-on-dark-line);
 }
 
 .rb-hero-stat {
@@ -464,7 +547,7 @@ html {
 }
 
 .rb-hero-stat strong {
-    color: #fff;
+    color: var(--rb-on-dark);
     font-size: 1.45rem;
     font-weight: 800;
     line-height: 1;
@@ -473,7 +556,7 @@ html {
 
 .rb-hero-stat span {
     margin-top: 0.45rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--rb-on-dark-muted);
     font-size: 0.69rem;
     font-weight: 600;
     letter-spacing: 0.13em;
@@ -1068,7 +1151,7 @@ html {
     padding: clamp(2rem, 5vw, 3.5rem);
     border-radius: calc(var(--rb-radius) + 0.35rem);
     background: linear-gradient(120deg, var(--rb-navy-900), var(--rb-navy-700));
-    color: #fff;
+    color: var(--rb-on-dark);
 }
 
 .rb-cta-band::before {
@@ -1084,16 +1167,16 @@ html {
 }
 
 .rb-cta-band .rb-kicker {
-    color: var(--rb-gold);
+    color: var(--rb-on-dark-gold);
 }
 
 .rb-cta-band .rb-kicker::before {
-    background: var(--rb-gold);
+    background: var(--rb-on-dark-gold);
 }
 
 .rb-cta-band h2 {
     margin-bottom: 0.8rem;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     font-size: clamp(1.8rem, 3.2vw, 2.5rem);
     font-weight: 800;
     letter-spacing: -0.038em;
@@ -1102,7 +1185,7 @@ html {
 .rb-cta-band p {
     max-width: 34rem;
     margin-bottom: 1.6rem;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--rb-on-dark-soft);
     line-height: 1.7;
 }
 
@@ -1118,16 +1201,16 @@ html {
     align-items: center;
     gap: 0.45rem;
     padding: 0.45rem 0.82rem;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid var(--rb-on-dark-line);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.86);
+    background: var(--rb-on-dark-hover);
+    color: var(--rb-on-dark-soft);
     font-size: 0.79rem;
     font-weight: 600;
 }
 
 .rb-cta-step b {
-    color: var(--rb-gold);
+    color: var(--rb-on-dark-gold);
     font-weight: 800;
 }
 
@@ -1141,7 +1224,7 @@ html {
     overflow: hidden;
     padding: clamp(2.8rem, 5.5vw, 4.5rem) 0 clamp(2.6rem, 5vw, 4rem);
     background: var(--rb-navy-950);
-    color: #fff;
+    color: var(--rb-on-dark);
 }
 
 .rb-page-head::before {
@@ -1161,7 +1244,7 @@ html {
     position: absolute;
     inset: auto 0 0 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    background: linear-gradient(90deg, transparent, var(--rb-on-dark-line), transparent);
 }
 
 .rb-page-eyebrow {
@@ -1169,7 +1252,7 @@ html {
     align-items: center;
     gap: 0.55rem;
     margin-bottom: 1rem;
-    color: var(--rb-gold);
+    color: var(--rb-on-dark-gold);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.16em;
@@ -1178,7 +1261,7 @@ html {
 
 .rb-page-title {
     margin-bottom: 0.9rem;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     font-size: clamp(2.2rem, 4.6vw, 3.5rem);
     font-weight: 800;
     line-height: 1.05;
@@ -1188,7 +1271,7 @@ html {
 .rb-page-lead {
     max-width: 43rem;
     margin: 0;
-    color: rgba(255, 255, 255, 0.72);
+    color: var(--rb-on-dark-soft);
     font-size: 1.03rem;
     line-height: 1.7;
 }
@@ -1587,22 +1670,22 @@ html {
     padding: clamp(1.5rem, 3.5vw, 2.2rem);
     border-top: 2px dashed var(--rb-line-strong);
     background: var(--rb-navy-950);
-    color: #fff;
+    color: var(--rb-on-dark);
 }
 
 @media (min-width: 992px) {
     .rb-pass-side {
         border-top: 0;
-        border-left: 2px dashed rgba(255, 255, 255, 0.18);
+        border-left: 2px dashed var(--rb-on-dark-line);
     }
 }
 
 .rb-pass-side .rb-pass-label {
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--rb-on-dark-muted);
 }
 
 .rb-pass-ref {
-    color: #fff;
+    color: var(--rb-on-dark);
     font-size: clamp(1.5rem, 2.4vw, 1.95rem);
     font-weight: 800;
     line-height: 1.1;
@@ -1615,7 +1698,7 @@ html {
     height: 2.4rem;
     margin-top: 0.2rem;
     border-radius: 0.3rem;
-    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 2px, transparent 2px 5px, rgba(255, 255, 255, 0.85) 5px 6px, transparent 6px 10px);
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--rb-on-dark) 85%, transparent) 0 2px, transparent 2px 5px, color-mix(in srgb, var(--rb-on-dark) 85%, transparent) 5px 6px, transparent 6px 10px);
     opacity: 0.8;
 }
 
@@ -1624,7 +1707,7 @@ html {
 }
 
 .rb-pass-side-note {
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--rb-on-dark-muted);
     font-size: 0.78rem;
     line-height: 1.55;
 }
@@ -1711,7 +1794,7 @@ html {
     padding: clamp(1.5rem, 3.5vw, 2.3rem);
     border-radius: var(--rb-radius);
     background: linear-gradient(120deg, var(--rb-navy-900), var(--rb-navy-700));
-    color: #fff;
+    color: var(--rb-on-dark);
 }
 
 .rb-acars-banner::before {
@@ -1740,14 +1823,14 @@ html {
     height: 3.5rem;
     flex: none;
     border-radius: 1.1rem;
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--rb-gold);
+    background: var(--rb-on-dark-hover);
+    color: var(--rb-on-dark-gold);
     font-size: 1.5rem;
 }
 
 .rb-acars-banner h3 {
     margin: 0 0 0.35rem;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.025em;
@@ -1756,7 +1839,7 @@ html {
 .rb-acars-banner p {
     max-width: 38rem;
     margin: 0;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--rb-on-dark-soft);
     font-size: 0.92rem;
     line-height: 1.65;
 }
@@ -1766,10 +1849,10 @@ html {
     align-items: center;
     gap: 0.4rem;
     padding: 0.42rem 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--rb-gold) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--rb-on-dark-gold) 34%, transparent);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--rb-gold) 16%, transparent);
-    color: var(--rb-gold);
+    background: color-mix(in srgb, var(--rb-on-dark-gold) 16%, transparent);
+    color: var(--rb-on-dark-gold);
     font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -1852,7 +1935,7 @@ html {
     margin-top: auto;
     padding: clamp(3rem, 6vw, 4.5rem) 0 1.5rem;
     background: var(--rb-navy-950);
-    color: rgba(255, 255, 255, 0.64);
+    color: var(--rb-on-dark-muted);
 }
 
 .rb-footer-brand {
@@ -1870,14 +1953,14 @@ html {
 .rb-footer-about {
     max-width: 22rem;
     margin-bottom: 1.2rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--rb-on-dark-muted);
     font-size: 0.9rem;
     line-height: 1.7;
 }
 
 .rb-footer h4 {
     margin-bottom: 0.95rem;
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.15em;
@@ -1893,14 +1976,14 @@ html {
 
 .rb-footer-links a {
     padding: 0.24rem 0;
-    color: rgba(255, 255, 255, 0.68) !important;
+    color: var(--rb-on-dark-muted) !important;
     font-size: 0.89rem;
     transition: color 0.15s ease, transform 0.15s ease;
 }
 
 .rb-footer-links a:hover {
     transform: translateX(2px);
-    color: #fff !important;
+    color: var(--rb-on-dark) !important;
 }
 
 .rb-footer-bottom {
@@ -1910,8 +1993,8 @@ html {
     gap: 0.75rem 1.5rem;
     margin-top: 2.6rem;
     padding-top: 1.35rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.44);
+    border-top: 1px solid var(--rb-on-dark-line);
+    color: var(--rb-on-dark-faint);
     font-size: 0.79rem;
 }
 

@@ -45,7 +45,7 @@ class EventController extends Controller
         }
 
         $rsvps = $event->rsvps()->orderBy('pilot_name')->get();
-        $currentPilot = Auth::guard('pilot')->user();
+        $currentPilot = current_pilot();
         $myRsvp = null;
 
         if ($currentPilot !== null) {

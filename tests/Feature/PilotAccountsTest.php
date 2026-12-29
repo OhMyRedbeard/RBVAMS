@@ -72,7 +72,7 @@ class PilotAccountsTest extends TestCase
             'is_active' => '1',
         ])->assertRedirect(route('admin.pilots.create'))->assertSessionHasErrors(['email', 'password']);
 
-        $this->assertSame(1, Pilot::query()->count());
+        $this->assertSame(2, Pilot::query()->count()); // the admin account plus Jamie
 
         // The edit page shows the pilot's WingACARS API key for copying.
         $this->actingAs($admin)

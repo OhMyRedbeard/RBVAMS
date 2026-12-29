@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Pilots</p>
             <h2>Pilot accounts</h2>
-            <p>Real pilot accounts for the crew center and WingACARS. Each pilot signs in with their email and password, books flights, files PIREPs and connects WingACARS with their personal API key.</p>
+            <p>Pilot accounts for the crew center, flight bookings and WingACARS. Pilots can create their own account on the public registration page, or you can add one here. Each pilot signs in with their email and password, books flights, files PIREPs and connects WingACARS with their personal API key.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-primary" href="{{ route('admin.pilots.create') }}">
@@ -22,7 +22,7 @@
             <div class="adm-empty py-5">
                 <div class="adm-empty-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
                 <h3>{{ $search !== '' ? 'No pilots match that search' : 'No pilot accounts yet' }}</h3>
-                <p>{{ $search !== '' ? 'Try a different name or email address, or clear the search.' : 'Add your first pilot. They can then sign in to the pilot portal, book flights and connect WingACARS.' }}</p>
+                <p>{{ $search !== '' ? 'Try a different name or email address, or clear the search.' : 'Add a pilot here, or tell pilots to use the Create account link on the sign-in page.' }}</p>
                 @if ($search !== '')
                     <a class="btn adm-btn-soft adm-btn-sm" href="{{ route('admin.pilots.index') }}">Clear search</a>
                 @else
@@ -64,7 +64,7 @@
                                         <div class="adm-entity">
                                             <span class="adm-avatar-sm">{{ $pilot->initials() ?: mb_strtoupper(mb_substr($pilot->name, 0, 1)) }}</span>
                                             <div>
-                                                <div class="adm-cell-title">{{ $pilot->name }}</div>
+                                                <div class="adm-cell-title">{{ $pilot->name }} @if ($pilot->is_admin)<span class="adm-badge adm-badge-accent">Administrator</span>@endif</div>
                                                 <div class="adm-cell-sub">Pilot #{{ $pilot->id }}</div>
                                             </div>
                                         </div>
@@ -85,13 +85,17 @@
                                             <a class="btn adm-btn-soft adm-btn-sm" href="{{ route('admin.pilots.edit', $pilot) }}">
                                                 <i class="bi bi-pencil" aria-hidden="true"></i> Edit
                                             </a>
-                                            <form method="POST" action="{{ route('admin.pilots.destroy', $pilot) }}" onsubmit="return confirm('Remove this pilot account? Their PIREPs and bookings will be kept.');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn adm-btn-danger adm-btn-sm">
-                                                    <i class="bi bi-trash3" aria-hidden="true"></i> Remove
-                                                </button>
-                                            </form>
+                                            @if ($pilot->is_admin)
+                                                <span class="adm-badge adm-badge-neutral">Admin access</span>
+                                            @else
+                                                <form method="POST" action="{{ route('admin.pilots.destroy', $pilot) }}" onsubmit="return confirm('Remove this pilot account? Their PIREPs and bookings will be kept.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn adm-btn-danger adm-btn-sm">
+                                                        <i class="bi bi-trash3" aria-hidden="true"></i> Remove
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

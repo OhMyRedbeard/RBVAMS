@@ -12,7 +12,7 @@
                 @if ($pilot->exists)
                     Update {{ $pilot->name }}’s sign-in details, account status or WingACARS API key.
                 @else
-                    Create a pilot account. The pilot signs in to the crew center at <span class="adm-mono">{{ route('pilot.login') }}</span> with the email and password you set here.
+                    Create a pilot account. The pilot signs in to the crew center at <span class="adm-mono">{{ route('pilot.login') }}</span> with the email and password you set here. Pilots can also create their own account from the public registration page.
                 @endif
             </p>
         </div>
@@ -57,6 +57,13 @@
                     </form>
                 </div>
             </div>
+        </div>
+    @endif
+
+    @if ($pilot->exists && $pilot->is_admin)
+        <div class="adm-alert adm-alert-success adm-form-narrow mb-3" role="note">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            <div>This account has administrator access. Its email and password also sign in to the admin panel. Manage admin access on the <a href="{{ route('admin.admins.index') }}">Administrators</a> page.</div>
         </div>
     @endif
 

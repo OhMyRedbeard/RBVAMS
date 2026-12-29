@@ -30,6 +30,9 @@
                 <h4>Pilots</h4>
                 <div class="rb-footer-links">
                     <a href="{{ route('pilot.login') }}">Pilot sign in</a>
+                    @if (current_pilot() === null)
+                        <a href="{{ route('register') }}">Create pilot account</a>
+                    @endif
                     <a href="{{ route('pilots.index') }}">Pilot roster</a>
                     @foreach ($publicModuleNav as $item)
                         <a href="{{ $item['url'] }}">{{ $item['label'] }}</a>
@@ -42,7 +45,9 @@
                 <div class="rb-footer-links">
                     <a href="{{ route('home') }}#routes">Route board</a>
                     <a href="{{ route('home') }}#how-it-works">How it works</a>
-                    <a href="{{ route('admin.dashboard') }}">Admin sign in</a>
+                    @if (is_admin_user())
+                        <a href="{{ route('admin.dashboard') }}">Admin panel</a>
+                    @endif
                 </div>
             </div>
         </div>

@@ -200,7 +200,10 @@
                             </div>
                         </div>
                         <div class="adm-card-body pt-0">
-                            <div class="adm-preview" data-brand-preview style="--pv-primary: {{ $previewColors['primary'] }}; --pv-dark: {{ $previewColors['dark'] }}; --pv-bg: {{ $previewColors['background'] }}; --pv-surface: {{ $previewColors['surface'] }}; --pv-text: {{ $previewColors['text'] }}; --pv-highlight: {{ $previewColors['highlight'] }};">
+                            @php
+                                $pvOnDark = \App\Support\Color::contrastText($previewColors['dark']);
+                            @endphp
+                            <div class="adm-preview" data-brand-preview style="--pv-primary: {{ $previewColors['primary'] }}; --pv-dark: {{ $previewColors['dark'] }}; --pv-bg: {{ $previewColors['background'] }}; --pv-surface: {{ $previewColors['surface'] }}; --pv-text: {{ $previewColors['text'] }}; --pv-highlight: {{ $previewColors['highlight'] }}; --pv-on-dark: {{ $pvOnDark }}; --pv-on-dark-soft: {{ \App\Support\Color::mix($pvOnDark, $previewColors['dark'], 0.2) }}; --pv-on-dark-line: {{ \App\Support\Color::rgba($pvOnDark, 0.3) }};">
                                 <div class="adm-preview-nav">
                                     <span class="adm-preview-mark">
                                         <img src="{{ $logoUrl }}" alt="" data-preview-for="logo" class="{{ $logoUrl ? '' : 'd-none' }}">
@@ -274,6 +277,40 @@
             const colorRows = document.querySelectorAll('[data-color-row]');
             const colorNames = ['primary', 'dark', 'background', 'surface', 'text', 'highlight'];
 
+            const hexToRgb = (hex) => {
+                const value = hex.replace('#', '');
+
+                return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16));
+            };
+
+            const luminance = (hex) => {
+                const channels = hexToRgb(hex).map((channel) => {
+                    const value = channel / 255;
+
+                    return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+                });
+
+                return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+            };
+
+            const contrastRatio = (a, b) => {
+                const light = Math.max(luminance(a), luminance(b));
+                const dark = Math.min(luminance(a), luminance(b));
+
+                return (light + 0.05) / (dark + 0.05);
+            };
+
+            const contrastText = (background) =>
+                contrastRatio(background, '#ffffff') >= contrastRatio(background, '#0b1b2b') ? '#ffffff' : '#0b1b2b';
+
+            const mixHex = (a, b, weight) => {
+                const first = hexToRgb(a);
+                const second = hexToRgb(b);
+                const mixed = first.map((channel, index) => Math.round(channel + (second[index] - channel) * weight));
+
+                return '#' + mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('');
+            };
+
             const setPreviewColor = (name, hex) => {
                 if (!preview || !/^#[0-9a-f]{6}$/i.test(hex)) {
                     return;
@@ -281,6 +318,13 @@
 
                 const cssName = name === 'background' ? 'bg' : name;
                 preview.style.setProperty('--pv-' + cssName, hex);
+
+                if (name === 'dark') {
+                    const onDark = contrastText(hex);
+                    preview.style.setProperty('--pv-on-dark', onDark);
+                    preview.style.setProperty('--pv-on-dark-soft', mixHex(onDark, hex, 0.2));
+                    preview.style.setProperty('--pv-on-dark-line', onDark === '#ffffff' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(11, 27, 43, 0.3)');
+                }
 
                 const swatch = document.querySelector('[data-preview-swatch="' + name + '"]');
 

@@ -254,6 +254,12 @@ class Appearance
         $accentStrong = Color::darken($primary, 0.14);
         $highlightInk = Color::darken($highlight, 0.62);
 
+        // Text and lines for surfaces built from the dark colour. A light header
+        // colour switches these tokens to dark ink so the navbar stays readable.
+        $onDark = Color::contrastText($dark);
+        $onDarkIsLight = $onDark === '#ffffff';
+        $onDarkGold = $onDarkIsLight ? $highlight : Color::darken($highlight, 0.5);
+
         $variables = [
             '--rb-red' => $primary,
             '--rb-accent' => $primary,
@@ -264,6 +270,15 @@ class Appearance
             '--rb-navy-900' => Color::lighten($dark, 0.06),
             '--rb-navy-800' => Color::lighten($dark, 0.13),
             '--rb-navy-700' => Color::lighten($dark, 0.22),
+            '--rb-on-dark' => $onDark,
+            '--rb-on-dark-soft' => Color::mix($onDark, $dark, 0.15),
+            '--rb-on-dark-muted' => Color::mix($onDark, $dark, 0.28),
+            '--rb-on-dark-faint' => Color::mix($onDark, $dark, 0.4),
+            '--rb-on-dark-line' => Color::rgba($onDark, 0.16),
+            '--rb-on-dark-line-strong' => Color::rgba($onDark, 0.28),
+            '--rb-on-dark-hover' => Color::rgba($onDark, 0.08),
+            '--rb-on-dark-active' => Color::rgba($onDark, 0.13),
+            '--rb-on-dark-gold' => $onDarkGold,
             '--rb-gold' => $highlight,
             '--rb-highlight-ink' => $highlightInk,
             '--rb-bg' => $background,

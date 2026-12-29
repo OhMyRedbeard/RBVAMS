@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Appearance;
 use App\Services\Settings;
+use App\Support\Color;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +39,39 @@ class AppearanceTest extends TestCase
         $response->assertSee('without the bloat.');
         $response->assertSee('hero-sky.svg', false);
         $response->assertDontSee('ThemeManager', false);
+    }
+
+    public function test_a_light_header_colour_switches_navigation_and_surface_ink_to_dark(): void
+    {
+        // The default dark header keeps white ink and the gold highlight.
+        $default = $this->get('/');
+        $default->assertOk();
+        $default->assertSee('--rb-on-dark: #ffffff', false);
+        $default->assertSee('--rb-on-dark-gold: #f1b24b', false);
+
+        $this->actingAs($this->admin())->put(route('admin.appearance.update'), [
+            'colors' => $this->palette(['dark' => '#e9e4da']),
+        ])->assertRedirect(route('admin.appearance.edit'))->assertSessionHas('success');
+
+        $home = $this->get('/');
+        $home->assertOk();
+        $home->assertSee('--rb-navy-950: #e9e4da', false);
+        $home->assertSee('--rb-on-dark: #0b1b2b', false);
+        $home->assertSee('--rb-on-dark-soft:', false);
+        $home->assertSee('--rb-on-dark-muted:', false);
+        $home->assertSee('--rb-on-dark-line: rgba(11, 27, 43, 0.16)', false);
+        $home->assertSee('--rb-on-dark-hover: rgba(11, 27, 43, 0.08)', false);
+
+        // Body ink, muted ink and the highlight all stay readable on the light header.
+        $css = app(Appearance::class)->cssVariables();
+        $this->assertSame(1, preg_match('/--rb-on-dark-gold: (#[0-9a-f]{6})/', $css, $gold));
+        $this->assertSame('#0b1b2b', Color::contrastText('#e9e4da'));
+        $this->assertGreaterThanOrEqual(7.0, Color::contrastRatio('#0b1b2b', '#e9e4da'));
+        $this->assertGreaterThanOrEqual(4.5, Color::contrastRatio('#15283a', '#e9e4da'));
+        $this->assertGreaterThanOrEqual(4.5, Color::contrastRatio($gold[1], '#e9e4da'));
+
+        // The live preview swatch page shows the same light header palette.
+        $this->get(route('admin.appearance.edit'))->assertOk()->assertSee('--pv-on-dark: #0b1b2b', false);
     }
 
     public function test_admin_can_save_colors_wording_and_custom_css(): void

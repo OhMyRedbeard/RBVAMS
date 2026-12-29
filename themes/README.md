@@ -15,7 +15,7 @@ The public layout (`themes/base/views/layouts/app.blade.php`) builds its `<head>
 
 1. The compiled Vite bundle (Bootstrap, Bootstrap Icons, the base stylesheet and admin styles).
 2. `themes/base/assets/css/theme.css`, linked through `/theme-assets/css/theme.css`.
-3. A `<style>` block with the palette CSS custom properties from `Appearance::cssVariables()`. Because it comes after `theme.css`, these variables replace the theme's default `:root` tokens.
+3. A `<style>` block with the palette CSS custom properties from `Appearance::cssVariables()`. Because it comes after `theme.css`, these variables replace the theme's default `:root` tokens, including the `--rb-on-dark*` contrast tokens for light header colours.
 4. The administrator's **custom CSS** in a `<style id="rb-custom-css">` block, last, so it can override anything above.
 
 Uploaded images (logo, homepage hero, favicon) are stored on the `public` disk under `storage/app/public/appearance/` and served through `/media/{file}` (`media.show`), with a cache-busting version query. Uploaded files are validated as images and old files are removed when replaced or reset.
@@ -42,12 +42,16 @@ Derived shades (hover accent, alt background, soft text, lines, shadows) are gen
 ```
 --rb-red, --rb-accent, --rb-red-dark, --rb-accent-strong, --rb-accent-soft,
 --rb-navy-950, --rb-navy-900, --rb-navy-800, --rb-navy-700, --rb-gold, --rb-highlight-ink,
+--rb-on-dark, --rb-on-dark-soft, --rb-on-dark-muted, --rb-on-dark-faint,
+--rb-on-dark-line, --rb-on-dark-line-strong, --rb-on-dark-hover, --rb-on-dark-active, --rb-on-dark-gold,
 --rb-bg, --rb-bg-alt, --rb-surface, --rb-surface-2,
 --rb-text, --rb-text-soft, --rb-muted, --rb-line, --rb-line-strong,
 --rb-shadow-sm, --rb-shadow
 ```
 
 The base stylesheet and base-theme CSS use these variables (and `color-mix()` where a tint is needed), so changing the six inputs re-skins every public page, including module pages (events, tours, awards, pilots).
+
+The `--rb-on-dark*` tokens are the ink and line colours for surfaces built from the header/footer colour: navbar, footer, hero, page headers, booking pass and the WingACARS banner. `Color::contrastText()` picks white or dark ink from the luminance of `appearance.color.dark`. When the header colour is light, these tokens switch to dark ink and the highlight darkens so navbar links, footer links and headings stay readable in light mode. Use `--rb-on-dark*` instead of hardcoded white for text on `--rb-navy-*` surfaces. The Appearance live preview computes the same contrast values in JavaScript.
 
 ### Images
 

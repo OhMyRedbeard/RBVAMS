@@ -408,7 +408,7 @@ class DestinationOfTheMonthTest extends TestCase
         $this->actingAsPilot($jamie)->get('/pilot')->assertOk()->assertSee(route('destinations.index'), false);
         $this->actingAsPilot($jamie)->get('/pilots')->assertOk()->assertSee('Destination of the Month awards');
 
-        $this->actingAs($admin, 'web')
+        $this->actingAs($admin)
             ->post(route('admin.modules.disable', 'destinations'))
             ->assertRedirect(route('admin.modules.index'))
             ->assertSessionHas('success');
@@ -418,7 +418,7 @@ class DestinationOfTheMonthTest extends TestCase
 
         // Public page, admin page and navigation links are gated.
         $this->get('/destinations')->assertNotFound();
-        $this->actingAs($admin, 'web')->get('/admin/destinations')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/destinations')->assertNotFound();
         $this->get('/')->assertOk()->assertDontSee(route('destinations.index'), false);
         $this->actingAsPilot($jamie)->get('/pilot')->assertOk()->assertDontSee(route('destinations.index'), false);
         $this->actingAsPilot($jamie)
@@ -430,13 +430,13 @@ class DestinationOfTheMonthTest extends TestCase
         // Data is kept while the module is disabled.
         $this->assertDatabaseHas('destination_months', ['year' => 2026, 'month' => 12, 'airport_id' => $lax->id]);
 
-        $this->actingAs($admin, 'web')
+        $this->actingAs($admin)
             ->post(route('admin.modules.enable', 'destinations'))
             ->assertRedirect(route('admin.modules.index'))
             ->assertSessionHas('success');
 
         $this->assertTrue($manager->isEnabled('destinations'));
         $this->get('/destinations')->assertOk()->assertSee('KLAX');
-        $this->actingAs($admin, 'web')->get('/admin/destinations')->assertOk()->assertSee('KLAX');
+        $this->actingAs($admin)->get('/admin/destinations')->assertOk()->assertSee('KLAX');
     }
 }

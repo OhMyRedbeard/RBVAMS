@@ -78,7 +78,7 @@ class FinanceEntry extends Model
 
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(Pilot::class, 'created_by');
     }
 
     public function isManual(): bool

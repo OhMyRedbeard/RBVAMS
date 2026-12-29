@@ -111,7 +111,7 @@ use Modules\MyModule\Http\Controllers\Admin\MyModuleAdminController;
 
 Route::get('/my-module', [MyModuleController::class, 'index'])->name('my-module.index');
 
-Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): void {
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('my-module', [MyModuleAdminController::class, 'index'])->name('my-module.index');
     Route::get('my-module/{id}/edit', [MyModuleAdminController::class, 'edit'])->name('my-module.edit');
 });
@@ -119,7 +119,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
 
 Inside the admin group, name routes **without** the `admin.` prefix (`->name('my-module.index')`); the group adds it, so the final names are `admin.my-module.index` and `admin.my-module.edit`. These are the same names you put in `admin_nav` and `public_nav`.
 
-Use `auth` for admin routes to require a signed-in administrator (the admin guard is the default guard for `/admin`, and `auth` matches the core admin routes). Guard any custom write actions with validation and authorization just like core controllers.
+Use `['auth', 'admin']` for admin routes. `auth` requires a signed-in account and the `admin` middleware returns 403 unless that account has administrator access (`pilots.is_admin`). Administrators and pilots share one account table and one guard, so the same login books flights on the public site. Public pilot-only routes use `auth:pilot` (as the core routes do) so the View As User preview can redirect visitors to the pilot sign-in page. Guard any custom write actions with validation and authorization just like core controllers.
 
 ## Migrations and data
 
@@ -185,7 +185,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/my-module', fn () => view('my-module::index'))->name('my-module.index');
 
-Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): void {
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('my-module', fn () => 'Admin page for My Module')->name('my-module.index');
 });
 ```

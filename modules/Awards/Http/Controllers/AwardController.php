@@ -5,7 +5,6 @@ namespace Modules\Awards\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Services\PilotService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Modules\Awards\Models\Award;
 
 class AwardController extends Controller
@@ -19,7 +18,7 @@ class AwardController extends Controller
             ->orderBy('title')
             ->get();
 
-        $currentPilot = Auth::guard('pilot')->user();
+        $currentPilot = current_pilot();
         $pilot = $currentPilot !== null ? $pilots->statsForPilot($currentPilot) : null;
 
         return view('awards::index', compact('awards', 'currentPilot', 'pilot'));

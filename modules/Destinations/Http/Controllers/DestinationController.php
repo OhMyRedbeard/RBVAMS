@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Services\PilotService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Modules\Destinations\Services\DestinationProgress;
 
 class DestinationController extends Controller
@@ -30,7 +29,7 @@ class DestinationController extends Controller
 
         $destinations = $progress->destinationsForYear($year);
 
-        $currentPilot = Auth::guard('pilot')->user();
+        $currentPilot = current_pilot();
         $pilot = $currentPilot !== null ? $pilots->statsForPilot($currentPilot) : null;
 
         $yearProgress = $progress->forPilot($currentPilot, $year, $destinations);

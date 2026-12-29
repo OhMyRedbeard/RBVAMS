@@ -15,7 +15,7 @@ class AuthController extends Controller
 {
     public function showLogin(): View|RedirectResponse
     {
-        if (Auth::check()) {
+        if (is_admin_user()) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -43,23 +43,31 @@ class AuthController extends Controller
             ]);
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        // Administrators are pilot accounts with the is_admin flag. The same
+        // email and password also sign in to the pilot center and bookings.
+        if (! Auth::guard('pilot')->attempt([
+            'email' => $credentials['email'],
+            'password' => $credentials['password'],
+            'is_admin' => true,
+            'is_active' => true,
+        ], $request->boolean('remember'))) {
             RateLimiter::hit($throttleKey, 60);
 
             throw ValidationException::withMessages([
-                'email' => 'These credentials do not match our records.',
+                'email' => 'These credentials do not match an administrator account.',
             ]);
         }
 
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
+        $request->session()->forget('admin.view_as_user');
 
         return redirect()->intended(route('admin.dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
+        Auth::guard('pilot')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
