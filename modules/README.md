@@ -1,6 +1,6 @@
 # RBVAMS modules
 
-RBVAMS is pilot-focused: the core stays small and pilot features live in modules. Administrators turn modules on and off from **Admin → Modules**. Three modules ship built in — Tours (`tours`), Events (`events`) and Awards (`awards`) — and you can add your own in the same way.
+RBVAMS is pilot-focused: the core stays small and pilot features live in modules. Administrators turn modules on and off from **Admin → Modules**. Four modules ship built in — Tours (`tours`), Events (`events`), Destination of the Month (`destinations`) and Awards (`awards`) — and you can add your own in the same way.
 
 ## How modules work
 
@@ -225,5 +225,6 @@ Read the built-in modules for complete working examples:
 - `modules/Tours/` — ordered legs, `TourProgress` service that matches approved PIREPs to legs, admin CRUD with a leg repeater.
 - `modules/Events/` — upcoming/past events, RSVP linked to the signed-in pilot account, draft visibility.
 - `modules/Awards/` — criteria-based awards (flights, hours, distance) calculated from `PilotService` records.
+- `modules/Destinations/` — Destination of the Month: admin CRUD for one destination per calendar month, a `DestinationProgress` service that matches approved landings inside each month, and annual awards for completing every destination in a calendar year.
 
-Built-in module tables (`events`, `event_rsvps`, `tours`, `tour_legs`, `awards`) live in the core migration `database/migrations/2026_01_01_000010_create_module_tables.php`, so they exist even while the modules are disabled.
+Built-in module tables (`events`, `event_rsvps`, `tours`, `tour_legs`, `awards`) live in the core migration `database/migrations/2026_01_01_000010_create_module_tables.php`, and `destination_months` lives in `database/migrations/2026_01_01_000013_create_destination_months_table.php`. They exist even while the modules are disabled.

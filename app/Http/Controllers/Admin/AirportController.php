@@ -88,10 +88,15 @@ class AirportController extends Controller
             ->orWhere('arrival_airport_id', $airport->id)
             ->exists();
 
-        if ($usedByRoutes || $usedByPireps || $usedByTours) {
+        // Destination of the Month restricts airport deletion at the database level too.
+        $usedByDestinations = Schema::hasTable('destination_months') && DB::table('destination_months')
+            ->where('airport_id', $airport->id)
+            ->exists();
+
+        if ($usedByRoutes || $usedByPireps || $usedByTours || $usedByDestinations) {
             return redirect()
                 ->route('admin.airports.index')
-                ->with('error', "{$airport->icao} cannot be deleted because schedules, PIREPs or tour legs use it.");
+                ->with('error', "{$airport->icao} cannot be deleted because schedules, PIREPs, tours or monthly destinations use it.");
         }
 
         $icao = $airport->icao;

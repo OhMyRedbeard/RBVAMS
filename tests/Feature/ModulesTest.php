@@ -6,6 +6,7 @@ use App\Modules\ModuleManager;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -17,9 +18,10 @@ class ModulesTest extends TestCase
     {
         $manager = app(ModuleManager::class);
 
-        $this->assertSame(['tours', 'events', 'awards'], array_keys($manager->all()));
+        $this->assertSame(['tours', 'events', 'destinations', 'awards'], array_keys($manager->all()));
         $this->assertTrue($manager->isEnabled('tours'));
         $this->assertTrue($manager->isEnabled('events'));
+        $this->assertTrue($manager->isEnabled('destinations'));
         $this->assertTrue($manager->isEnabled('awards'));
         $this->assertFalse($manager->isEnabled('does-not-exist'));
 
@@ -27,12 +29,13 @@ class ModulesTest extends TestCase
         $home->assertOk();
         $home->assertSee(route('tours.index'), false);
         $home->assertSee(route('events.index'), false);
+        $home->assertSee(route('destinations.index'), false);
         $home->assertSee(route('awards.index'), false);
     }
 
     public function test_module_admin_routes_require_authentication(): void
     {
-        foreach (['/admin/tours', '/admin/events', '/admin/awards', '/admin/modules'] as $url) {
+        foreach (['/admin/tours', '/admin/events', '/admin/destinations', '/admin/awards', '/admin/modules'] as $url) {
             $this->get($url)->assertRedirect(route('admin.login'));
         }
 
@@ -52,7 +55,7 @@ class ModulesTest extends TestCase
         $manager = app(ModuleManager::class);
         $this->assertFalse($manager->isEnabled('tours'));
         $this->assertTrue($manager->isEnabled('events'));
-        $this->assertSame(['events', 'awards'], json_decode((string) app(Settings::class)->get('modules.enabled'), true));
+        $this->assertSame(['events', 'destinations', 'awards'], json_decode((string) app(Settings::class)->get('modules.enabled'), true));
 
         // Public page, admin page and navigation links are all gated.
         $this->get('/tours')->assertNotFound();
@@ -75,17 +78,20 @@ class ModulesTest extends TestCase
     {
         $admin = $this->admin();
 
-        foreach (['tours', 'events', 'awards'] as $slug) {
+        foreach (['tours', 'events', 'destinations', 'awards'] as $slug) {
             $this->actingAs($admin)->post(route('admin.modules.disable', $slug))->assertSessionHas('success');
         }
 
         $this->get('/events')->assertNotFound();
         $this->get('/tours')->assertNotFound();
+        $this->get('/destinations')->assertNotFound();
         $this->get('/awards')->assertNotFound();
         $this->actingAs($admin)->get('/admin/events')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/destinations')->assertNotFound();
         $this->actingAs($admin)->get('/admin/awards')->assertNotFound();
 
         $this->get('/')->assertOk()->assertDontSee(route('events.index'), false);
+        $this->get('/')->assertOk()->assertDontSee(route('destinations.index'), false);
         $this->get('/pilots')->assertOk()->assertSee('Pilot roster');
         $this->get('/schedules')->assertOk();
         $this->get('/book')->assertRedirect(route('pilot.login'));
@@ -192,8 +198,8 @@ PHP);
 
             $manager->registerProviders($this->app);
 
-            $this->assertTrue(\Illuminate\Support\Facades\Route::has('test-widgets.index'));
-            $this->assertTrue(\Illuminate\Support\Facades\Route::has('admin.test-widgets.index'));
+            $this->assertTrue(Route::has('test-widgets.index'));
+            $this->assertTrue(Route::has('admin.test-widgets.index'));
             $this->assertFalse($manager->isEnabled('test-widgets'));
             $this->assertFalse(Schema::hasTable('test_widgets'));
 

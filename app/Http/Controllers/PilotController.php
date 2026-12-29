@@ -7,6 +7,10 @@ use App\Modules\ModuleManager;
 use App\Services\PilotService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Modules\Awards\Models\Award;
+use Modules\Destinations\Services\DestinationProgress;
+use Modules\Tours\Models\Tour;
+use Modules\Tours\Services\TourProgress;
 
 class PilotController extends Controller
 {
@@ -20,14 +24,15 @@ class PilotController extends Controller
         $selected = null;
         $awards = null;
         $tours = null;
+        $destinationAwards = null;
 
         if ($currentPilot !== null) {
             $selected = $pilots->statsForPilot($currentPilot);
 
             $modules = app(ModuleManager::class);
 
-            if ($modules->isEnabled('awards') && class_exists(\Modules\Awards\Models\Award::class)) {
-                $awards = \Modules\Awards\Models\Award::query()
+            if ($modules->isEnabled('awards') && class_exists(Award::class)) {
+                $awards = Award::query()
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->orderBy('threshold')
@@ -39,11 +44,11 @@ class PilotController extends Controller
                     ]);
             }
 
-            if ($modules->isEnabled('tours') && class_exists(\Modules\Tours\Models\Tour::class)) {
-                $tourProgress = app(\Modules\Tours\Services\TourProgress::class);
+            if ($modules->isEnabled('tours') && class_exists(Tour::class)) {
+                $tourProgress = app(TourProgress::class);
                 $routeCounts = $pilots->routeCountsFor($currentPilot);
 
-                $tours = \Modules\Tours\Models\Tour::query()
+                $tours = Tour::query()
                     ->where('is_active', true)
                     ->with(['legs.departureAirport', 'legs.arrivalAirport'])
                     ->orderByDesc('is_featured')
@@ -59,8 +64,16 @@ class PilotController extends Controller
                         ];
                     });
             }
+
+            if ($modules->isEnabled('destinations') && class_exists(DestinationProgress::class)) {
+                $awardsForDestinations = app(DestinationProgress::class)->awardsForPilot($currentPilot);
+
+                if ($awardsForDestinations !== []) {
+                    $destinationAwards = $awardsForDestinations;
+                }
+            }
         }
 
-        return view('pages.pilots', compact('roster', 'selected', 'selectedPilot', 'currentPilot', 'awards', 'tours'));
+        return view('pages.pilots', compact('roster', 'selected', 'selectedPilot', 'currentPilot', 'awards', 'tours', 'destinationAwards'));
     }
 }

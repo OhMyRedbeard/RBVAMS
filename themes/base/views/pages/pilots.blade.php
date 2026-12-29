@@ -161,6 +161,48 @@
                             </div>
                         @endif
                     @endif
+
+                    @if ($destinationAwards !== null)
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <h2 class="rb-subhead mb-0">Destination of the Month awards</h2>
+                            <a class="rb-link-arrow" href="{{ route('destinations.index') }}">Open destinations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            @foreach ($destinationAwards as $destinationAward)
+                                @php $destinationPercent = $destinationAward['percent']; @endphp
+                                <div class="col-md-6">
+                                    <div class="rb-profile-award {{ $destinationAward['earned'] ? 'is-earned' : '' }} h-100">
+                                        <span class="rb-award-icon rb-award-icon-sm" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
+                                        <div class="flex-grow-1 min-w-0">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                                <strong class="rb-profile-award-title">
+                                                    <a href="{{ route('destinations.index', ['year' => $destinationAward['year']]) }}">{{ $destinationAward['year'] }} Destination of the Month Award</a>
+                                                </strong>
+                                                @if ($destinationAward['earned'])
+                                                    <span class="rb-chip rb-chip-success"><i class="bi bi-trophy-fill" aria-hidden="true"></i> Earned</span>
+                                                @else
+                                                    <span class="rb-chip">{{ $destinationAward['completed'] }} / {{ $destinationAward['total'] }} landed</span>
+                                                @endif
+                                            </div>
+                                            <div class="rb-profile-award-goal">Land at all {{ $destinationAward['total'] }} {{ \Illuminate\Support\Str::plural('destination', $destinationAward['total']) }} published for {{ $destinationAward['year'] }}</div>
+                                            <div class="progress rb-progress rb-progress-thin" role="progressbar" aria-label="{{ $destinationAward['year'] }} Destination of the Month Award progress" aria-valuenow="{{ $destinationPercent }}" aria-valuemin="0" aria-valuemax="100">
+                                                <div class="progress-bar" style="width: {{ $destinationPercent }}%"></div>
+                                            </div>
+                                            <div class="rb-form-note mt-1">
+                                                @if ($destinationAward['earned'])
+                                                    Unlocked by landing at every {{ $destinationAward['year'] }} destination.
+                                                @elseif ($destinationAward['completed'] === 0)
+                                                    No {{ $destinationAward['year'] }} destinations landed yet.
+                                                @else
+                                                    {{ $destinationAward['remaining'] }} {{ \Illuminate\Support\Str::plural('destination', $destinationAward['remaining']) }} to go.
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </section>
             @elseif (! $currentPilot)
                 <div class="rb-panel rb-search-panel mb-4" id="pilot-signin">

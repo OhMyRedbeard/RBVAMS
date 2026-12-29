@@ -1,0 +1,18 @@
+{
+    "name": "Destination of the Month",
+    "slug": "destinations",
+    "description": "Highlight one destination each month. Pilots complete a month by landing there during that month, and landing at every destination in a calendar year earns the annual award.",
+    "version": "1.0.0",
+    "author": "RBVAMS",
+    "icon": "bi-geo-alt-fill",
+    "provider": "Modules\\Destinations\\DestinationsServiceProvider",
+    "built_in": true,
+    "enabled_by_default": true,
+    "order": 25,
+    "public_nav": [
+        { "label": "Destinations", "route": "destinations.index", "active": "destinations.*" }
+    ],
+    "admin_nav": [
+        { "label": "Destinations", "route": "admin.destinations.index", "active": "admin.destinations.*" }
+    ]
+}

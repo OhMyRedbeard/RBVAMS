@@ -221,6 +221,9 @@
                             @if (module_enabled('tours'))
                                 <a class="btn rb-btn-soft" href="{{ route('tours.index') }}"><i class="bi bi-map" aria-hidden="true"></i> Tours</a>
                             @endif
+                            @if (module_enabled('destinations'))
+                                <a class="btn rb-btn-soft" href="{{ route('destinations.index') }}"><i class="bi bi-geo-alt" aria-hidden="true"></i> Destinations</a>
+                            @endif
                         </div>
                         <hr class="my-3">
                         <form method="POST" action="{{ route('pilot.logout') }}">

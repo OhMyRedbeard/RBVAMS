@@ -123,7 +123,7 @@
                 <div class="col-md-4">
                     <div class="adm-decision-box h-100">
                         <strong class="d-block mb-1"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i> Built-in modules</strong>
-                        Events, Tours and Awards ship with RBVAMS. Enable the ones that suit your airline and disable the rest. Their tables are part of the core database, so switching them on or off is instant.
+                        Events, Tours, Destination of the Month and Awards ship with RBVAMS. Enable the ones that suit your airline and disable the rest. Their tables are part of the core database, so switching them on or off is instant.
                     </div>
                 </div>
                 <div class="col-md-4">

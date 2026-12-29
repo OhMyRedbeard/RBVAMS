@@ -13,7 +13,7 @@ Built with PHP 8.3+, Laravel 13, MySQL/MariaDB and Bootstrap 5.3. RBVAMS is an o
 - **Download livery links** at `/downloads` — every aircraft type links to its livery files.
 - **Pilot roster and record** at `/pilots` — the active pilot accounts ranked by approved flights and hours. Signed-in pilots see their own full record, awards and tour progress on the same page. There is no email lookup: pilot identity comes from the signed-in account.
 - **WingACARS** — pilots connect with the site URL and the personal API key from their pilot center. Open bookings appear as bids. WingACARS prefiles the flight, sends phase updates and position batches, files the PIREP and can cancel a flight; these actions update the pilot's PIREP and mark a linked booking as flown. The API implements the stock phpVMS 7 endpoints WingACARS expects.
-- **Pilot modules** — enabled modules add pages such as Events (RSVP to fly-ins with your pilot account), Tours (ordered legs with automatic progress from your approved PIREPs) and Awards (earned from flights, hours or distance).
+- **Pilot modules** — enabled modules add pages such as Events (RSVP to fly-ins with your pilot account), Tours (ordered legs with automatic progress from your approved PIREPs), Destination of the Month (one destination each month; land there during the month, and complete every destination in a calendar year to earn that year's award) and Awards (earned from flights, hours or distance).
 
 ## Admin experience
 
@@ -37,12 +37,13 @@ Paste a SimBrief API key under **Admin → Settings → SimBrief integration**. 
 
 ## Modules
 
-Modules live in `modules/`. Three pilot modules ship built in and can be switched on or off from **Admin → Modules**:
+Modules live in `modules/`. Four pilot modules ship built in and can be switched on or off from **Admin → Modules**:
 
 | Module | Slug | What it does |
 | --- | --- | --- |
 | Tours | `tours` | Multi-leg tours. Signed-in pilots track progress from their approved PIREPs; approved flights mark legs as flown. |
 | Events | `events` | Fly-ins and group flights with RSVP for signed-in pilots, plus a booking/PIREP shortcut. |
+| Destinations | `destinations` | Destination of the Month. Administrators choose one airport for each calendar month. Signed-in pilots complete a month by landing there with an approved PIREP dated inside that month, and completing every destination published for a calendar year earns that year's Destination of the Month award. |
 | Awards | `awards` | Automatic awards for approved flights, hours or distance, with progress toward each award for the signed-in pilot. |
 
 Custom modules use the same folder structure. Drop a module into `modules/`, run `composer dump-autoload`, then enable it in **Admin → Modules**. Disabled modules return 404 on their public and admin pages and disappear from navigation, while their data stays in the database.
@@ -72,7 +73,7 @@ See [themes/README.md](themes/README.md) for template and CSS details.
 
 ### Without terminal access
 
-Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.0.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
+Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.1.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
 
 1. Upload and extract the archive on your server, then point your site's document root at the `public/` folder (for example, set the domain or subdomain document root to `/path/to/rbvams/public`). If your host does not let you change the document root, create a subdomain for RBVAMS and point it at `public/`, or ask your hosting support. The included `public/.htaccess` handles clean URLs on Apache and LiteSpeed. On Nginx, set the site root to `public/` and send requests to `index.php`.
 2. Create an empty MySQL database and database user in your hosting control panel (for example with phpMyAdmin). Add the user to the database, then note the exact database name, username, password, host and port shown there. Shared hosts often add an account prefix to database names and usernames. The installer does not create the database; it creates its tables inside the database you made.
@@ -118,6 +119,16 @@ php artisan route:cache
 php artisan view:cache
 ```
 
+### Upgrading an existing installation
+
+Replace the files with the new release archive, keeping your `.env` file and `storage/` folder. Then run the database migrations once from a terminal:
+
+```bash
+php artisan migrate --force
+```
+
+The Destination of the Month module in v1.1.0 adds its table during this step. A fresh install with the browser installer runs the migration automatically.
+
 ## Releases
 
 Versioned release archives are on the [Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) page. Each release includes:
@@ -132,11 +143,11 @@ The archive contains a `VERSION` file with the release tag.
 Maintainers publish a release by pushing a version tag:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.0.0.zip` and its checksum, and creates a GitHub Release with both files attached.
+The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.1.0.zip` and its checksum, and creates a GitHub Release with both files attached.
 
 To build an archive on your machine, run:
 
@@ -144,7 +155,7 @@ To build an archive on your machine, run:
 composer install --no-dev --optimize-autoloader
 npm ci
 npm run build
-./scripts/build-release.sh v1.0.0
+./scripts/build-release.sh v1.1.0
 ```
 
 The zip and checksum are written to `dist/`. Build local releases from a clean, tagged commit. Run `composer install` again when you want the test and development packages back.
@@ -164,7 +175,7 @@ The Vite dev server is optional; after `npm run build` the compiled assets in `p
 php artisan test
 ```
 
-The test suite uses an in-memory SQLite database (see `phpunit.xml`). It currently has 63 tests with 1,365 assertions covering browser installer preparation and requirements, pilot accounts and sign-in (including throttling and deactivated sessions), the WingACARS API flow and error shape, bookings with multiple passenger fare classes and cargo rates, deleted-fare snapshots, manual PIREPs, SimBrief dispatch and callback handling, admin fare management, appearance editing and uploads, the public pages, built-in module toggles, the custom module lifecycle and each pilot module used by signed-in pilots.
+The test suite uses an in-memory SQLite database (see `phpunit.xml`). It currently has 67 tests with 1,542 assertions covering browser installer preparation and requirements, pilot accounts and sign-in (including throttling and deactivated sessions), the WingACARS API flow and error shape, bookings with multiple passenger fare classes and cargo rates, deleted-fare snapshots, manual PIREPs, SimBrief dispatch and callback handling, admin fare management, appearance editing and uploads, the public pages, built-in module toggles, the custom module lifecycle and each pilot module used by signed-in pilots, including Destination of the Month management, monthly landings and calendar-year awards.
 
 ## Project layout
 
@@ -178,7 +189,7 @@ app/
   Services/                 Appearance, Finance, Installation, PirepReviewer, PilotService, Settings, SimBriefService
   Support/                  ApiResponse, Color, Money, helpers.php
 modules/
-  Events/  Tours/  Awards/  built-in pilot modules (manifest, provider, routes, controllers, models, views)
+  Events/  Tours/  Destinations/  Awards/  built-in pilot modules (manifest, provider, routes, controllers, models, views)
 themes/
   base/                     the one base theme (views, assets, theme.json)
 database/migrations/        core schema, including pilot accounts, fares, ACARS fields and built-in module tables
