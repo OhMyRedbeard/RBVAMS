@@ -124,7 +124,7 @@ class Appearance
         'site.description' => [
             'label' => 'Site description',
             'help' => 'Shown in the footer and used as the default search description.',
-            'default' => 'Book a flight, file a PIREP and help write the route map. One fleet, one ledger, one clean platform.',
+            'default' => 'Book a flight, file a PIREP and help write the route map. One fleet, one clean platform.',
             'max' => 600,
             'type' => 'textarea',
             'rows' => 3,
@@ -394,7 +394,7 @@ class Appearance
 
     /**
      * Reset colours, wording, custom CSS and uploaded images. Airline identity
-     * (name, ICAO, contact email, currency) is kept.
+     * (name, ICAO, contact email) is kept.
      */
     public function reset(): void
     {

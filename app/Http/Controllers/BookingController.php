@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AirframeClass;
 use App\Models\AirframeType;
 use App\Models\Airport;
 use App\Models\Booking;
 use App\Models\Pilot;
 use App\Models\Schedule;
-use App\Models\ScheduleFare;
 use App\Services\SimBriefService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Validator as ValidationValidator;
@@ -20,7 +21,7 @@ class BookingController extends Controller
 {
     public function index(Request $request): View
     {
-        $airframes = AirframeType::query()->orderBy('manufacturer')->orderBy('name')->get();
+        $airframes = AirframeType::query()->with('classes')->orderBy('manufacturer')->orderBy('name')->get();
         $airports = Airport::query()->orderBy('icao')->get();
 
         $search = null;
@@ -86,31 +87,42 @@ class BookingController extends Controller
                 )]);
         }
 
-        if ($schedule->isCargo() && ! $airframe->hasCargoCapacity()) {
+        if (! $search['type_matches']) {
+            $message = $schedule->isCargo()
+                ? "The {$airframe->full_name} is a passenger aircraft with no cargo class. Choose a cargo aircraft type."
+                : "The {$airframe->full_name} is a cargo aircraft with no passenger seats. Choose a passenger aircraft type.";
+
             return redirect()
                 ->route('book.index', $query)
                 ->withInput()
-                ->withErrors(['booking' => "The {$airframe->full_name} has no cargo capacity configured. Choose another airframe type."]);
+                ->withErrors(['booking' => $message]);
         }
 
-        $requestedFareId = $data['schedule_fare_id'] ?? null;
-        $fare = null;
+        /** @var Collection<int, AirframeClass> $classes */
+        $classes = $search['classes'];
 
-        if ($requestedFareId !== null) {
-            $fare = ScheduleFare::query()
-                ->where('id', $requestedFareId)
-                ->where('schedule_id', $schedule->id)
-                ->where('type', $schedule->flight_type)
-                ->first();
+        if ($classes->isEmpty()) {
+            return redirect()
+                ->route('book.index', $query)
+                ->withInput()
+                ->withErrors(['booking' => "The {$airframe->full_name} has no ".($schedule->isCargo() ? 'cargo' : 'passenger').' classes configured. An administrator can set them in Admin → Fleet.']);
+        }
 
-            if ($fare === null) {
+        $requestedClassId = $data['airframe_class_id'] ?? null;
+        $class = null;
+
+        if ($requestedClassId !== null) {
+            $class = $classes->firstWhere('id', (int) $requestedClassId);
+
+            if ($class === null) {
                 return redirect()
-                    ->route('book.index', $query + ['schedule_fare_id' => $requestedFareId])
+                    ->route('book.index', $query + ['airframe_class_id' => $requestedClassId])
                     ->withInput()
-                    ->withErrors(['schedule_fare_id' => 'Select a fare class for this flight.']);
+                    ->withErrors(['airframe_class_id' => 'Select a class that this airframe offers for this flight.']);
             }
         } else {
-            $fare = $schedule->ensureDefaultFare($schedule->flight_type);
+            $preferredCode = $schedule->isCargo() ? AirframeClass::CODE_CARGO : AirframeClass::CODE_ECONOMY;
+            $class = $classes->firstWhere('code', $preferredCode) ?? $classes->first();
         }
 
         $booking = Booking::query()->create([
@@ -119,10 +131,13 @@ class BookingController extends Controller
             'schedule_id' => $schedule->id,
             'airframe_type_id' => $airframe->id,
             'airframe_name' => $airframe->full_name,
-            'schedule_fare_id' => $fare->id,
-            'fare_name' => $fare->name,
-            'fare_price' => $fare->price,
-            'fare_type' => $fare->type,
+            'airframe_class_id' => $class->id,
+            'fare_code' => $class->code,
+            'fare_name' => $class->name,
+            'fare_price' => $class->price,
+            'fare_type' => $schedule->flight_type,
+            'fare_unit' => $class->unit(),
+            'class_capacity' => $airframe->totalCapacity(),
         ]);
 
         return redirect()
@@ -134,7 +149,7 @@ class BookingController extends Controller
     {
         abort_unless((int) $booking->pilot_id === (int) Auth::guard('pilot')->id(), 404);
 
-        $booking->load(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType', 'scheduleFare', 'pirep', 'pilot']);
+        $booking->load(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType', 'airframeClass', 'scheduleFare', 'pirep', 'pilot']);
 
         $simbrief = ! $booking->isFlown() ? $simBrief->dispatchFor($booking) : null;
 
@@ -180,12 +195,12 @@ class BookingController extends Controller
         ]);
 
         return Validator::make(
-            $request->only(['airframe_type_id', 'departure', 'arrival', 'schedule_fare_id']),
+            $request->only(['airframe_type_id', 'departure', 'arrival', 'airframe_class_id']),
             [
                 'airframe_type_id' => ['required', 'integer', 'exists:airframe_types,id'],
                 'departure' => ['required', 'string', 'size:4', 'exists:airports,icao'],
                 'arrival' => ['required', 'string', 'size:4', 'exists:airports,icao', 'different:departure'],
-                'schedule_fare_id' => ['nullable', 'integer', 'exists:schedule_fares,id'],
+                'airframe_class_id' => ['nullable', 'integer', 'exists:airframe_classes,id'],
             ],
             [
                 'airframe_type_id.required' => 'Select an airframe type from the fleet.',
@@ -195,18 +210,18 @@ class BookingController extends Controller
                 'arrival.required' => 'Select an arrival airport.',
                 'arrival.exists' => 'That arrival airport is not in the airport list.',
                 'arrival.different' => 'The departure and arrival airports must be different.',
-                'schedule_fare_id.exists' => 'That fare class is not available for this flight.',
+                'airframe_class_id.exists' => 'That fare class is not available for this flight.',
             ],
         );
     }
 
     /**
-     * @param  array{airframe_type_id: int|string, departure: string, arrival: string, schedule_fare_id?: int|string|null}  $data
-     * @return array{airframe: AirframeType, departure: Airport, arrival: Airport, schedule: Schedule|null, within_range: bool|null, fares: \Illuminate\Support\Collection<int, ScheduleFare>}
+     * @param  array{airframe_type_id: int|string, departure: string, arrival: string, airframe_class_id?: int|string|null}  $data
+     * @return array{airframe: AirframeType, departure: Airport, arrival: Airport, schedule: Schedule|null, within_range: bool|null, type_matches: bool, classes: Collection<int, AirframeClass>}
      */
     private function resolveSearch(array $data): array
     {
-        $airframe = AirframeType::query()->findOrFail($data['airframe_type_id']);
+        $airframe = AirframeType::query()->with('classes')->findOrFail($data['airframe_type_id']);
         $departure = Airport::query()->where('icao', $data['departure'])->firstOrFail();
         $arrival = Airport::query()->where('icao', $data['arrival'])->firstOrFail();
 
@@ -216,11 +231,11 @@ class BookingController extends Controller
             ->where('arrival_airport_id', $arrival->id)
             ->first();
 
-        $fares = collect();
+        $typeMatches = $schedule !== null && $airframe->type === $schedule->flight_type;
+        $classes = collect();
 
-        if ($schedule !== null) {
-            $schedule->ensureDefaultFare($schedule->flight_type);
-            $fares = $schedule->faresForType($schedule->flight_type);
+        if ($schedule !== null && $typeMatches) {
+            $classes = $airframe->classesForType($schedule->flight_type);
         }
 
         return [
@@ -229,7 +244,8 @@ class BookingController extends Controller
             'arrival' => $arrival,
             'schedule' => $schedule,
             'within_range' => $schedule !== null ? $airframe->range_nm >= $schedule->distance_nm : null,
-            'fares' => $fares,
+            'type_matches' => $typeMatches,
+            'classes' => $classes,
         ];
     }
 }

@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Settings</p>
             <h2>Airline settings</h2>
-            <p>Name, contact details, currency and SimBrief integration for the public crew center and the admin panel. Colours, logo, images, taglines and catchphrases are managed in Appearance.</p>
+            <p>Name, contact details and SimBrief integration for the public crew center and the admin panel. Colours, logo, images, taglines and catchphrases are managed in Appearance.</p>
         </div>
     </div>
 
@@ -53,18 +53,6 @@
                 </div>
 
                 <div class="adm-fieldset">
-                    <h3 class="adm-fieldset-title"><i class="bi bi-cash-coin" aria-hidden="true"></i> Money</h3>
-                    <div class="row g-3">
-                        <div class="col-md-3">
-                            <label class="form-label" for="currency_symbol">Currency symbol <span class="adm-required" aria-hidden="true">*</span></label>
-                            <input type="text" name="currency_symbol" id="currency_symbol" value="{{ old('currency_symbol', $current['currency_symbol']) }}" maxlength="4" required class="form-control @error('currency_symbol') is-invalid @enderror" placeholder="$">
-                            @error('currency_symbol') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            <div class="form-text">One to four characters, for example $, £ or €.</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="adm-fieldset">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                         <h3 class="adm-fieldset-title mb-0"><i class="bi bi-airplane-engines" aria-hidden="true"></i> SimBrief integration</h3>
                         @if ($simbriefConfigured)
@@ -79,7 +67,7 @@
                             <input type="password" name="simbrief_api_key" id="simbrief_api_key" maxlength="255" autocomplete="off" class="form-control @error('simbrief_api_key') is-invalid @enderror" placeholder="{{ $simbriefConfigured ? 'Leave blank to keep the current key' : 'Paste your SimBrief API key' }}">
                             @error('simbrief_api_key') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             <div class="form-text">
-                                Issued by SimBrief for virtual airline dispatch. When a key is saved, pilots see a <strong>Generate SimBrief flight plan</strong> button on their booking confirmation. The plan is prefilled with the route, aircraft type, flight number and passenger or cargo load. The key is never shown again after saving.
+                                Issued by SimBrief for virtual airline dispatch. When a key is saved, pilots see a <strong>Generate SimBrief flight plan</strong> button on their booking confirmation. The plan is prefilled with the route, aircraft type, flight number and passenger or cargo load. The key is never shown again after saving. In Fleet, administrators can use Fetch from SimBrief to pick an airframe variant and set its weight unit and capacity.
                             </div>
                         </div>
                         <div class="col-md-4">

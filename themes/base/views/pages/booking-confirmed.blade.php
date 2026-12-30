@@ -92,7 +92,7 @@
                                         <div class="rb-pass-item">
                                             <span>{{ $isCargo ? 'Cargo rate' : 'Fare class' }}</span>
                                             <strong>
-                                                {{ $booking->fare_name ?: 'Standard fare' }}
+                                                {{ $booking->classLabel() }}
                                                 @if ($farePrice !== null)
                                                     &middot; {{ money($farePrice) }} {{ $booking->fareUnitLabel() }}
                                                 @endif
@@ -100,7 +100,14 @@
                                         </div>
                                         <div class="rb-pass-item">
                                             <span>Flight type</span>
-                                            <strong>{{ $isCargo ? 'Cargo' : 'Passenger' }}@if ($booking->airframeType?->hasCargoCapacity() && $isCargo) &middot; {{ number_format($booking->airframeType->cargo_capacity_lbs) }} lb capacity @endif</strong>
+                                            <strong>
+                                                {{ $isCargo ? 'Cargo' : 'Passenger' }}
+                                                @if ($booking->class_capacity)
+                                                    &middot; {{ $isCargo ? weight($booking->class_capacity, $booking->capacityWeightUnit()).' total cargo capacity' : number_format($booking->class_capacity).' total seats' }}
+                                                @elseif ($isCargo && $booking->airframeType?->hasCargoCapacity())
+                                                    &middot; {{ weight($booking->airframeType->cargo_capacity_lbs, $booking->airframeType->weightUnit()) }} total cargo capacity
+                                                @endif
+                                            </strong>
                                         </div>
                                         <div class="rb-pass-item">
                                             <span>Booked on</span>
@@ -218,7 +225,7 @@
 
                     <p class="rb-form-note text-center mt-3 mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        A booking does not add a schedule or revenue by itself. An approved PIREP records the route, the selected fare class and the payload.
+                        A booking does not add a schedule by itself. An approved PIREP records the route, the selected fare class and the payload.
                     </p>
                 </div>
             </div>

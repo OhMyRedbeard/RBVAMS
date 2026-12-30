@@ -61,9 +61,6 @@
                     <a class="adm-nav-link {{ request()->routeIs('admin.pilots.*') ? 'active' : '' }}" href="{{ route('admin.pilots.index') }}">
                         <i class="bi bi-person-badge-fill" aria-hidden="true"></i><span>Pilots</span>
                     </a>
-                    <a class="adm-nav-link {{ request()->routeIs('admin.finances.*') ? 'active' : '' }}" href="{{ route('admin.finances.index') }}">
-                        <i class="bi bi-safe2-fill" aria-hidden="true"></i><span>Finances</span>
-                    </a>
 
                     <p class="adm-nav-label">Content</p>
                     <a class="adm-nav-link {{ request()->routeIs('admin.downloads.*') ? 'active' : '' }}" href="{{ route('admin.downloads.index') }}">
@@ -99,7 +96,7 @@
                     <a class="adm-view-site" href="{{ route('home') }}" target="_blank" rel="noopener">
                         <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open crew center
                     </a>
-                    <div class="adm-sidebar-version">RBVAMS v1.2.0 &middot; Laravel {{ app()->version() }}</div>
+                    <div class="adm-sidebar-version">RBVAMS v1.3.0 &middot; Laravel {{ app()->version() }}</div>
                 </div>
             </div>
         </aside>

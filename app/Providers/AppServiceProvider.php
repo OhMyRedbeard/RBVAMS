@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Models\Pirep;
-use App\Services\Finance;
 use App\Services\Installation;
 use App\Services\Settings;
 use Illuminate\Pagination\Paginator;
@@ -16,7 +15,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Settings::class);
-        $this->app->singleton(Finance::class);
         $this->app->singleton(Installation::class, fn () => new Installation(base_path()));
     }
 

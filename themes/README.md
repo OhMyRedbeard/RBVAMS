@@ -71,7 +71,7 @@ The logo is shown in the header and footer on a soft light badge so both dark an
 | Hero headline | `home.hero_title` | `The airline,\nwithout the bloat.` |
 | Hero tagline (main catchphrase) | `airline.tagline` | `A virtual airline built for the joy of flight — and nothing you will never use.` |
 | Call-to-action heading | `home.cta_title` | `Four steps. No red tape.` |
-| Site description | `site.description` | `Book a flight, file a PIREP and help write the route map. One fleet, one ledger, one clean platform.` |
+| Site description | `site.description` | `Book a flight, file a PIREP and help write the route map. One fleet, one clean platform.` |
 | Footer catchphrase | `footer.text` | `A lean virtual airline, built for the joy of flight.` |
 
 The hero headline supports multiple lines; every new line starts a new line on the page, and when there are two or more lines the last line gets the highlight colour. Output is escaped with `e()`. Blank wording is stored as `null`, which restores the default (or, for the kicker, the generated airline name line).
@@ -90,7 +90,7 @@ Custom CSS is not compiled by Vite and is not syntax-checked; a browser simply i
 
 ### Reset
 
-**Reset appearance** clears every palette colour, wording override, custom CSS value and uploaded image, and deletes the uploaded files from `storage/app/public/appearance/`. Airline identity settings (airline name, ICAO, contact email, currency) are kept.
+**Reset appearance** clears every palette colour, wording override, custom CSS value and uploaded image, and deletes the uploaded files from `storage/app/public/appearance/`. Airline identity settings (airline name, ICAO, contact email) are kept.
 
 ## Changing the base theme itself
 

@@ -6,14 +6,12 @@ use App\Http\Controllers\Admin\AppearanceController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\FleetController;
 use App\Http\Controllers\Admin\LiveryController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PilotController as AdminPilotController;
 use App\Http\Controllers\Admin\PirepController as AdminPirepController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
-use App\Http\Controllers\Admin\ScheduleFareController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ViewController;
 use App\Http\Controllers\BookingController;
@@ -115,6 +113,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::get('/', DashboardController::class)->name('dashboard');
 
+        Route::get('fleet/simbrief', [FleetController::class, 'simbrief'])->name('fleet.simbrief');
+
         Route::resource('fleet', FleetController::class)
             ->except(['show'])
             ->parameters(['fleet' => 'airframeType']);
@@ -122,11 +122,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('airports', AirportController::class)->except(['show']);
 
         Route::get('schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
-        Route::get('schedules/{schedule}/fares', [ScheduleFareController::class, 'edit'])->name('schedules.fares.edit');
+        Route::get('schedules/{schedule}/edit', [AdminScheduleController::class, 'edit'])->name('schedules.edit');
         Route::put('schedules/{schedule}', [AdminScheduleController::class, 'update'])->name('schedules.update');
-        Route::post('schedules/{schedule}/fares', [ScheduleFareController::class, 'store'])->name('schedules.fares.store');
-        Route::put('schedules/{schedule}/fares/{fare}', [ScheduleFareController::class, 'update'])->name('schedules.fares.update');
-        Route::delete('schedules/{schedule}/fares/{fare}', [ScheduleFareController::class, 'destroy'])->name('schedules.fares.destroy');
 
         Route::resource('pilots', AdminPilotController::class)
             ->except(['show'])
@@ -137,10 +134,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('pireps/{pirep}', [AdminPirepController::class, 'show'])->name('pireps.show');
         Route::post('pireps/{pirep}/approve', [AdminPirepController::class, 'approve'])->name('pireps.approve');
         Route::post('pireps/{pirep}/reject', [AdminPirepController::class, 'reject'])->name('pireps.reject');
-
-        Route::get('finances', [FinanceController::class, 'index'])->name('finances.index');
-        Route::post('finances', [FinanceController::class, 'store'])->name('finances.store');
-        Route::delete('finances/{entry}', [FinanceController::class, 'destroy'])->name('finances.destroy');
 
         Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
         Route::delete('bookings/{booking}', [AdminBookingController::class, 'destroy'])->name('bookings.destroy');

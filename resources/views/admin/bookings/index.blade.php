@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Bookings</p>
             <h2>Bookings</h2>
-            <p>Flights booked by pilots on the crew center. An unflown booking is a bid: WingACARS shows it to the pilot when they connect with their API key. Once the PIREP is filed, the booking is marked as flown. Bookings do not change the ledger or schedules — an approved PIREP does that.</p>
+            <p>Flights booked by pilots on the crew center. An unflown booking is a bid: WingACARS shows it to the pilot when they connect with their API key. Once the PIREP is filed, the booking is marked as flown. Bookings do not change schedules — an approved PIREP does that.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-outline" href="{{ route('book.index') }}" target="_blank" rel="noopener">
@@ -75,10 +75,10 @@
                                     <td>
                                         @if ($booking->fare_name)
                                             <div class="adm-cell-title">
-                                                {{ $booking->fare_name }}
+                                                {{ $booking->classLabel() }}
                                                 <span class="adm-badge {{ $booking->isCargo() ? 'adm-badge-pending' : 'adm-badge-accent' }} ms-1">{{ $booking->isCargo() ? 'Cargo' : 'Passenger' }}</span>
                                             </div>
-                                            <div class="adm-cell-sub">{{ money($booking->fare_price) }} {{ $booking->fareUnitLabel() }}</div>
+                                            <div class="adm-cell-sub">{{ money($booking->fare_price) }} {{ $booking->fareUnitLabel() }}@if ($booking->class_capacity) &middot; {{ $booking->isCargo() ? 'Cargo capacity '.weight($booking->class_capacity, $booking->capacityWeightUnit()) : number_format($booking->class_capacity).' total seats' }}@endif</div>
                                         @else
                                             <span class="text-muted">{{ $booking->schedule->flight_type_label }} schedule</span>
                                             <div class="adm-cell-sub">Fare snapshot not recorded</div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AirframeClass;
 use App\Models\Pirep;
 use App\Models\Schedule;
 use Illuminate\Contracts\View\View;
@@ -15,7 +16,7 @@ class ScheduleController extends Controller
     public function index(): View
     {
         $schedules = Schedule::query()
-            ->with(['departureAirport', 'arrivalAirport', 'fares'])
+            ->with(['departureAirport', 'arrivalAirport'])
             ->withCount('bookings')
             ->orderBy('id')
             ->get();
@@ -32,6 +33,21 @@ class ScheduleController extends Controller
         return view('admin::schedules.index', compact('schedules', 'flightCounts'));
     }
 
+    public function edit(Schedule $schedule): View
+    {
+        $schedule->load(['departureAirport', 'arrivalAirport']);
+
+        $classes = AirframeClass::query()
+            ->with('airframeType')
+            ->forType($schedule->flight_type)
+            ->whereHas('airframeType', fn ($query) => $query->where('type', $schedule->flight_type))
+            ->get()
+            ->sortBy(fn (AirframeClass $class): array => [(int) $class->airframeType?->id, (int) $class->sort_order])
+            ->values();
+
+        return view('admin::schedules.edit', compact('schedule', 'classes'));
+    }
+
     public function update(Request $request, Schedule $schedule): RedirectResponse
     {
         $data = $request->validate([
@@ -43,24 +59,20 @@ class ScheduleController extends Controller
         ]);
 
         $schedule->update(['flight_type' => $data['flight_type']]);
-
-        $hadFare = $schedule->defaultFareForType($data['flight_type']) !== null;
-        $fare = $schedule->ensureDefaultFare($data['flight_type']);
-
         $schedule->load(['departureAirport', 'arrivalAirport']);
 
-        $fareMessage = $hadFare
-            ? "{$fare->name} (".$fare->formattedPrice().') is the default fare.'
-            : "A default {$fare->name} fare was added at ".$fare->formattedPrice().'.';
+        $hint = $schedule->isCargo()
+            ? 'Cargo aircraft use their total cargo capacity and C class rate in the airframe weight unit.'
+            : 'Passenger aircraft sell their F, J, W and Y classes per seat.';
 
         return redirect()
-            ->route('admin.schedules.fares.edit', $schedule)
+            ->route('admin.schedules.edit', $schedule)
             ->with('success', sprintf(
                 'Flight type for %s → %s is now %s. %s',
                 $schedule->departureAirport->icao,
                 $schedule->arrivalAirport->icao,
                 $schedule->flight_type_label,
-                $fareMessage,
+                $hint,
             ));
     }
 }

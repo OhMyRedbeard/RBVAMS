@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Flight booking</p>
             <h1 class="rb-page-title">Where are you flying?</h1>
-            <p class="rb-page-lead">Pick an airframe type from the fleet, choose your departure and arrival airports, and we will check the schedule board and fare classes.</p>
+            <p class="rb-page-lead">Pick an airframe type from the fleet, choose your departure and arrival airports, and we will check the schedule board and that aircraft's fare classes.</p>
         </div>
     </section>
 
@@ -48,7 +48,13 @@
                                 <option value="">Choose from the fleet…</option>
                                 @foreach ($airframes as $airframe)
                                     <option value="{{ $airframe->id }}" @selected((string) old('airframe_type_id', request('airframe_type_id')) === (string) $airframe->id)>
-                                        {{ $airframe->full_name }} &middot; {{ $airframe->passenger_capacity }} seats{{ $airframe->hasCargoCapacity() ? ' · '.number_format($airframe->cargo_capacity_lbs).' lb cargo' : '' }} &middot; {{ number_format($airframe->range_nm) }} nm
+                                        {{ $airframe->full_name }} &middot; {{ $airframe->type_label }} &middot;
+                                        @if ($airframe->isCargo())
+                                            {{ $airframe->hasCargoCapacity() ? weight($airframe->cargo_capacity_lbs, $airframe->weightUnit()).' cargo' : 'cargo capacity not set' }}
+                                        @else
+                                            {{ $airframe->passenger_capacity }} seats
+                                        @endif
+                                        &middot; {{ number_format($airframe->range_nm) }} nm
                                     </option>
                                 @endforeach
                             </select>
@@ -97,7 +103,7 @@
                             @if ($airframes->isEmpty())
                                 The fleet is empty. An administrator can add airframe types under <strong>Admin &rarr; Fleet</strong>.
                             @else
-                                Passenger flights are sold per seat. Cargo flights are sold per 100 lb of cargo capacity.
+                                Passenger flights are sold per seat from the aircraft's classes. Cargo flights are sold per the airframe's weight unit (kg or lb).
                             @endif
                         </span>
                         <button type="submit" class="btn rb-btn-primary btn-lg" @disabled($airframes->isEmpty())>
@@ -114,11 +120,13 @@
                     $arrival = $search['arrival'];
                     $schedule = $search['schedule'];
                     $withinRange = $search['within_range'];
-                    $fares = $search['fares'] ?? collect();
+                    $typeMatches = $search['type_matches'];
+                    $classes = $search['classes'] ?? collect();
                     $isCargo = $schedule?->isCargo() ?? false;
-                    $cargoOk = ! $isCargo || $airframe->hasCargoCapacity();
-                    $canBook = $withinRange && $cargoOk && $fares->isNotEmpty();
-                    $selectedFareId = (string) old('schedule_fare_id', $fares->first()?->id);
+                    $canBook = $withinRange && $typeMatches && $classes->isNotEmpty();
+                    $preferredCode = $isCargo ? \App\Models\AirframeClass::CODE_CARGO : \App\Models\AirframeClass::CODE_ECONOMY;
+                    $defaultClass = $classes->firstWhere('code', $preferredCode) ?? $classes->first();
+                    $selectedClassId = (string) old('airframe_class_id', request('airframe_class_id', $defaultClass?->id));
                 @endphp
 
                 @if ($schedule === null)
@@ -176,9 +184,9 @@
                                             <span>{{ $isCargo ? 'Cargo capacity' : 'Cabin' }}</span>
                                             <strong>
                                                 @if ($isCargo)
-                                                    {{ $airframe->hasCargoCapacity() ? number_format($airframe->cargo_capacity_lbs).' lb' : 'Not configured' }}
+                                                    {{ $airframe->hasCargoCapacity() ? weight($airframe->cargo_capacity_lbs, $airframe->weightUnit()) : 'Not configured' }}
                                                 @else
-                                                    {{ $airframe->passenger_capacity }} seats
+                                                    {{ $airframe->isCargo() ? 'Cargo aircraft — no seats' : $airframe->passenger_capacity.' seats' }}
                                                 @endif
                                             </strong>
                                         </div>
@@ -197,9 +205,9 @@
                             <div class="col-lg-4">
                                 <div class="rb-pass-side rb-form">
                                     <div>
-                                        <span class="rb-pass-label">{{ $isCargo ? 'Cargo rates' : 'Fare classes' }}</span>
+                                        <span class="rb-pass-label">{{ $isCargo ? 'Cargo class' : 'Fare classes' }}</span>
                                         <div class="rb-pass-side-note mb-0">
-                                            {{ $fares->count() }} {{ \Illuminate\Support\Str::plural('class', $fares->count()) }} available{{ $isCargo ? ' · priced per 100 lb' : ' · priced per seat' }}
+                                            {{ $classes->count() }} {{ \Illuminate\Support\Str::plural('class', $classes->count()) }} on this airframe{{ $isCargo ? ' · priced per '.$airframe->weightLabel() : ' · priced per seat' }}
                                         </div>
                                     </div>
 
@@ -210,15 +218,15 @@
                                             <input type="hidden" name="departure" value="{{ $departure->icao }}">
                                             <input type="hidden" name="arrival" value="{{ $arrival->icao }}">
 
-                                            <label class="rb-label" for="schedule_fare_id">Choose a fare class <span class="text-danger" aria-hidden="true">*</span></label>
-                                            <select name="schedule_fare_id" id="schedule_fare_id" required class="form-select mb-1 @error('schedule_fare_id') is-invalid @enderror">
-                                                @foreach ($fares as $fare)
-                                                    <option value="{{ $fare->id }}" @selected($selectedFareId === (string) $fare->id)>
-                                                        {{ $fare->name }} — {{ money($fare->price) }} {{ $fare->unitLabel() }}
+                                            <label class="rb-label" for="airframe_class_id">Choose a fare class <span class="text-danger" aria-hidden="true">*</span></label>
+                                            <select name="airframe_class_id" id="airframe_class_id" required class="form-select mb-1 @error('airframe_class_id') is-invalid @enderror">
+                                                @foreach ($classes as $class)
+                                                    <option value="{{ $class->id }}" @selected($selectedClassId === (string) $class->id)>
+                                                        {{ $class->code }} &middot; {{ $class->name }} — {{ money($class->price) }} {{ $class->unitLabel() }}
                                                     </option>
                                                 @endforeach
                                             </select>
-                                            @error('schedule_fare_id') <div class="invalid-feedback d-block mb-2">{{ $message }}</div> @enderror
+                                            @error('airframe_class_id') <div class="invalid-feedback d-block mb-2">{{ $message }}</div> @enderror
 
                                             <button type="submit" class="btn rb-btn-primary btn-lg w-100 mt-2">
                                                 <i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i> Book this flight
@@ -226,7 +234,7 @@
                                         </form>
                                         <p class="rb-pass-side-note mb-0">
                                             <i class="bi bi-broadcast-pin me-1" aria-hidden="true"></i>
-                                            The booking becomes a bid in WingACARS for your pilot account. Choose {{ $isCargo ? 'the cargo rate' : 'the fare class' }} you want to fly.
+                                            The booking becomes a bid in WingACARS for your pilot account. Choose the {{ $isCargo ? 'cargo rate' : 'fare class' }} you want to fly.
                                         </p>
                                     @elseif (! $withinRange)
                                         <p class="rb-pass-side-note mb-0">
@@ -235,10 +243,16 @@
                                         <a class="btn rb-btn-ghost" href="{{ route('book.index', ['departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
                                             Choose another airframe
                                         </a>
-                                    @elseif (! $cargoOk)
+                                    @elseif (! $typeMatches)
                                         <div class="rb-alert rb-alert-warning mb-3" role="alert">
                                             <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                                            <div>The {{ $airframe->full_name }} has no cargo capacity configured. Choose another airframe type for this cargo flight.</div>
+                                            <div>
+                                                @if ($isCargo)
+                                                    The {{ $airframe->full_name }} is a passenger aircraft with no cargo class. Choose a cargo aircraft type for this cargo flight.
+                                                @else
+                                                    The {{ $airframe->full_name }} is a cargo aircraft with no passenger seats. Choose a passenger aircraft type for this passenger flight.
+                                                @endif
+                                            </div>
                                         </div>
                                         <a class="btn rb-btn-ghost" href="{{ route('book.index', ['departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
                                             Choose another airframe
@@ -246,8 +260,11 @@
                                     @else
                                         <div class="rb-alert rb-alert-warning mb-3" role="alert">
                                             <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                                            <div>No fare classes are configured for this flight yet. An administrator can add them under Admin &rarr; Schedules.</div>
+                                            <div>No {{ $isCargo ? 'cargo' : 'passenger' }} classes are configured for this airframe yet. An administrator can add them under Admin &rarr; Fleet.</div>
                                         </div>
+                                        <a class="btn rb-btn-ghost" href="{{ route('book.index', ['departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
+                                            Choose another airframe
+                                        </a>
                                     @endif
                                 </div>
                             </div>
@@ -256,7 +273,7 @@
 
                     <p class="rb-form-note mt-3 mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        When your PIREP is approved, the selected {{ $isCargo ? 'cargo rate per 100 lb × cargo weight' : 'fare class × passengers carried' }} is recorded as airline revenue.
+                        When your PIREP is approved, the selected class is kept as the fare snapshot for the report.
                     </p>
                 @endif
             @else
@@ -265,14 +282,14 @@
                         <div class="rb-panel h-100">
                             <div class="rb-feature-icon"><i class="bi bi-airplane-engines" aria-hidden="true"></i></div>
                             <h2 class="rb-panel-title h6">Choose an airframe type</h2>
-                            <p class="rb-panel-sub mb-0">Every airframe type in the fleet is in the dropdown, with passenger seats and cargo capacity where configured.</p>
+                            <p class="rb-panel-sub mb-0">Every airframe type in the fleet is in the dropdown. Passenger aircraft have seat classes; cargo aircraft have a cargo class.</p>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="rb-panel h-100">
                             <div class="rb-feature-icon"><i class="bi bi-tags" aria-hidden="true"></i></div>
-                            <h2 class="rb-panel-title h6">Pick your city pair and fare class</h2>
-                            <p class="rb-panel-sub mb-0">We check the unique schedule for that exact pairing, then you choose from its passenger classes or cargo rates.</p>
+                            <h2 class="rb-panel-title h6">Pick your city pair and class</h2>
+                            <p class="rb-panel-sub mb-0">We check the unique schedule for that exact pairing, then you choose from the classes set on that aircraft type.</p>
                         </div>
                     </div>
                     <div class="col-md-4">

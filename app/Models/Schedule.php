@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Support\Weight;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,9 +48,6 @@ class Schedule extends Model
             }
         });
 
-        static::created(function (Schedule $schedule): void {
-            $schedule->ensureDefaultFare($schedule->flight_type ?: self::TYPE_PASSENGER);
-        });
     }
 
     public function departureAirport(): BelongsTo
@@ -93,9 +91,30 @@ class Schedule extends Model
         return number_format(max(250, round($distanceNm * 0.45, 2)), 2, '.', '');
     }
 
-    public static function fareUnitLabel(string $type): string
+    /**
+     * Cheapest class across the fleet for the type this schedule sells.
+     */
+    public function cheapestClass(?string $type = null): ?AirframeClass
     {
-        return $type === self::TYPE_CARGO ? 'per 100 lb' : 'per seat';
+        $type = $type ?: ($this->flight_type ?: self::TYPE_PASSENGER);
+        $type = $type === self::TYPE_CARGO ? self::TYPE_CARGO : self::TYPE_PASSENGER;
+
+        $classes = AirframeClass::query()
+            ->whereIn('code', AirframeClass::codesForType($type))
+            ->whereHas('airframeType', fn ($query) => $query->where('type', $type))
+            ->with('airframeType')
+            ->get();
+
+        if ($type === self::TYPE_CARGO) {
+            // Cargo prices use each airframe's own weight unit. Compare them
+            // as a common per-pound rate to find the true lowest rate.
+            $classes = $classes->sortBy(fn (AirframeClass $class): float => (float) $class->price
+                * ($class->airframeType?->weightUnit() === Weight::UNIT_KG ? 1 / Weight::LBS_PER_KG : 1));
+        } else {
+            $classes = $classes->sortBy('price');
+        }
+
+        return $classes->first();
     }
 
     public function isCargo(): bool

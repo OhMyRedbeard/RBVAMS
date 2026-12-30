@@ -72,7 +72,7 @@
                             <div class="rb-booking-card-meta">
                                 <span><strong>{{ $booking->airframeType?->short_name ?? $booking->airframe_name }}</strong></span>
                                 <span>
-                                    {{ $booking->fare_name ?: 'Standard fare' }}
+                                    {{ $booking->classLabel() }}
                                     @if ($farePrice !== null)
                                         &middot; {{ money($farePrice) }} {{ $booking->fareUnitLabel() }}
                                     @endif
@@ -126,7 +126,7 @@
                                             <div class="rb-route-place">{{ $booking->airframeType?->short_name ?? $booking->airframe_name }}</div>
                                         </td>
                                         <td class="text-nowrap">
-                                            <strong>{{ $booking->fare_name ?: 'Standard fare' }}</strong>
+                                            <strong>{{ $booking->classLabel() }}</strong>
                                             @if ($farePrice !== null)
                                                 <div class="rb-route-place">{{ money($farePrice) }} {{ $booking->fareUnitLabel() }}</div>
                                             @endif

@@ -646,11 +646,6 @@ body.adm-body {
     color: var(--adm-success);
 }
 
-.adm-stat-negative .adm-stat-icon {
-    background: #fdecef;
-    color: var(--adm-accent);
-}
-
 .adm-stat-warn .adm-stat-icon {
     background: #fff4e0;
     color: var(--adm-warn);
@@ -1170,52 +1165,6 @@ body.adm-body {
    Dashboard widgets
    -------------------------------------------------------------------------- */
 
-.adm-ledger-item {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.78rem 0;
-    border-bottom: 1px solid #edf1f5;
-}
-
-.adm-ledger-item:first-child {
-    padding-top: 0.2rem;
-}
-
-.adm-ledger-item:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-}
-
-.adm-ledger-desc {
-    color: var(--adm-ink);
-    font-size: 0.84rem;
-    font-weight: 600;
-    line-height: 1.4;
-}
-
-.adm-ledger-meta {
-    margin-top: 0.15rem;
-    color: var(--adm-muted);
-    font-size: 0.73rem;
-}
-
-.adm-amount {
-    font-size: 0.87rem;
-    font-weight: 800;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
-
-.adm-amount-income {
-    color: var(--adm-success);
-}
-
-.adm-amount-expense {
-    color: var(--adm-accent);
-}
-
 .adm-quick-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1272,61 +1221,6 @@ body.adm-body {
 .adm-glance strong {
     color: var(--adm-ink);
     font-weight: 800;
-}
-
-/* --------------------------------------------------------------------------
-   Finance
-   -------------------------------------------------------------------------- */
-
-.adm-money-form .adm-money-form-title {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    margin: 0 0 1rem;
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: -0.015em;
-}
-
-.adm-money-form .adm-money-form-title i {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 0.65rem;
-    font-size: 0.9rem;
-}
-
-.adm-money-form-expense .adm-money-form-title i {
-    background: #fdecef;
-    color: var(--adm-accent);
-}
-
-.adm-money-form-income .adm-money-form-title i {
-    background: #e9f7f0;
-    color: var(--adm-success);
-}
-
-.adm-fare-form {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 190px;
-}
-
-.adm-fare-form .input-group {
-    width: 130px;
-    flex-wrap: nowrap;
-}
-
-.adm-fare-form .form-control {
-    padding: 0.4rem 0.55rem;
-    font-size: 0.84rem;
-}
-
-.adm-fare-form .input-group-text {
-    padding: 0.4rem 0.55rem;
-    font-size: 0.8rem;
 }
 
 /* --------------------------------------------------------------------------

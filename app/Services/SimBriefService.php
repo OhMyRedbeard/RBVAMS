@@ -3,7 +3,11 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Support\Weight;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * SimBrief integration for booked flights.
@@ -19,6 +23,10 @@ class SimBriefService
 
     public const XML_URL = 'https://www.simbrief.com/ofp/flightplans/xml/';
 
+    public const AIRFRAMES_URL = 'https://www.simbrief.com/api/inputs.airframes.json';
+
+    public const AIRFRAMES_CACHE_KEY = 'simbrief.airframes.v1';
+
     public function enabled(): bool
     {
         return trim((string) setting('simbrief.api_key', '')) !== '';
@@ -27,6 +35,99 @@ class SimBriefService
     public function apiKey(): string
     {
         return trim((string) setting('simbrief.api_key', ''));
+    }
+
+    /**
+     * Find the SimBrief variants for an ICAO aircraft type code.
+     *
+     * SimBrief groups airframe variants by ICAO type and stores each variant's
+     * options under airframe_options (name, engines, wgtunits, maxpax, maxcargo).
+     *
+     * @return array{icao: string, manufacturer: string, name: string, is_cargo: bool, options: array<int, array<string, mixed>>}|null
+     */
+    public function airframeVariants(string $icao): ?array
+    {
+        $icao = strtoupper(trim($icao));
+
+        if ($icao === '') {
+            return null;
+        }
+
+        $all = Cache::remember(
+            self::AIRFRAMES_CACHE_KEY,
+            now()->addHours(12),
+            function (): array {
+                $response = Http::timeout(20)->acceptJson()->get(self::AIRFRAMES_URL);
+
+                if (! $response->successful()) {
+                    throw new RuntimeException('SimBrief airframe data returned HTTP '.$response->status().'.');
+                }
+
+                $json = $response->json();
+
+                if (! is_array($json) || $json === []) {
+                    throw new RuntimeException('SimBrief airframe data could not be read.');
+                }
+
+                return $json;
+            },
+        );
+
+        $entry = $all[$icao] ?? null;
+
+        if (! is_array($entry)) {
+            return null;
+        }
+
+        $isCargo = (bool) ($entry['aircraft_is_cargo'] ?? false);
+        $search = trim((string) ($entry['aircraft_search'] ?? ''));
+        $manufacturer = $search !== '' ? Str::title(Str::before($search, ' ')) : '';
+        $topName = trim((string) ($entry['aircraft_name'] ?? $icao));
+        $options = [];
+
+        foreach ((array) ($entry['airframes'] ?? []) as $index => $airframe) {
+            if (! is_array($airframe)) {
+                continue;
+            }
+
+            $options[] = $this->formatVariant((array) ($airframe['airframe_options'] ?? []), $airframe, (int) $index, $topName, $isCargo);
+        }
+
+        return [
+            'icao' => $icao,
+            'manufacturer' => $manufacturer,
+            'name' => $topName,
+            'is_cargo' => $isCargo,
+            'options' => $options,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @param  array<string, mixed>  $airframe
+     * @return array<string, mixed>
+     */
+    private function formatVariant(array $options, array $airframe, int $index, string $topName, bool $isCargo): array
+    {
+        $weightUnit = strtoupper(trim((string) ($options['wgtunits'] ?? 'LBS'))) === 'KGS'
+            ? Weight::UNIT_KG
+            : Weight::UNIT_LBS;
+        $maxPax = (int) ($options['maxpax'] ?? $airframe['airframe_passengers'] ?? 0);
+        $maxCargoRaw = $options['maxcargo'] ?? null;
+        $maxCargo = is_numeric($maxCargoRaw) && (int) $maxCargoRaw > 0 ? (int) $maxCargoRaw : null;
+
+        return [
+            'index' => $index,
+            'name' => trim((string) ($options['name'] ?? $airframe['airframe_name'] ?? $topName)),
+            'aircraft_name' => trim((string) ($airframe['airframe_name'] ?? $topName)),
+            'engines' => trim((string) ($options['engines'] ?? $airframe['airframe_engines'] ?? '')),
+            'comments' => trim((string) ($airframe['airframe_comments'] ?? '')),
+            'registration' => trim((string) ($airframe['airframe_registration'] ?? $options['reg'] ?? '')),
+            'weight_unit' => $weightUnit,
+            'weight_label' => Weight::label($weightUnit),
+            'max_pax' => (! $isCargo && $maxPax > 0) ? $maxPax : null,
+            'max_cargo' => $isCargo ? $maxCargo : null,
+        ];
     }
 
     /**
@@ -74,6 +175,8 @@ class SimBriefService
         $apiCode = md5($this->apiKey().$apiRequest);
         $ofpId = $timestamp.'_'.strtoupper(substr(md5($orig.$dest.$type), 0, 10));
 
+        $weightUnit = $airframe->weightUnit();
+
         $params = [
             'airline' => $airline,
             'fltnum' => $flightNumber,
@@ -82,13 +185,14 @@ class SimBriefService
             'type' => $type,
             'static_id' => $booking->simbriefStaticId(),
             'callsign' => $airline.$flightNumber,
-            'units' => 'LBS',
+            'units' => $weightUnit === Weight::UNIT_KG ? 'KGS' : 'LBS',
             'planformat' => 'lido',
         ];
 
         if ($booking->isCargo() || $schedule->isCargo()) {
             if ((int) $airframe->cargo_capacity_lbs > 0) {
-                $params['cargo'] = round(((int) $airframe->cargo_capacity_lbs) / 1000, 3);
+                $cargoInUnit = Weight::fromLbs((int) $airframe->cargo_capacity_lbs, $weightUnit);
+                $params['cargo'] = round($cargoInUnit / 1000, 3);
             }
         } else {
             $params['pax'] = (int) $airframe->passenger_capacity;

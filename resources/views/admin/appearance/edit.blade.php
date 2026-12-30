@@ -229,8 +229,8 @@
                                         <span>Built from approved PIREPs</span>
                                     </div>
                                     <div class="adm-preview-card">
-                                        <strong>Company ledger</strong>
-                                        <span>Income and expenses</span>
+                                        <strong>Airframe fleet</strong>
+                                        <span>Capacity, units &amp; class prices</span>
                                     </div>
                                 </div>
                             </div>

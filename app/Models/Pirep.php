@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\Weight;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -17,8 +17,12 @@ use Illuminate\Support\Str;
     'booking_id',
     'schedule_id',
     'schedule_fare_id',
+    'airframe_class_id',
+    'fare_code',
     'fare_name',
     'fare_price',
+    'fare_unit',
+    'class_capacity',
     'flight_type',
     'cargo_lbs',
     'flight_number',
@@ -92,6 +96,7 @@ class Pirep extends Model
             'cruise_altitude_ft' => 'integer',
             'cargo_lbs' => 'integer',
             'fare_price' => 'decimal:2',
+            'class_capacity' => 'integer',
             'planned_distance_nm' => 'integer',
             'planned_flight_time_minutes' => 'integer',
             'block_fuel' => 'integer',
@@ -154,6 +159,11 @@ class Pirep extends Model
         return $this->belongsTo(ScheduleFare::class);
     }
 
+    public function airframeClass(): BelongsTo
+    {
+        return $this->belongsTo(AirframeClass::class);
+    }
+
     public function airframeType(): BelongsTo
     {
         return $this->belongsTo(AirframeType::class);
@@ -172,11 +182,6 @@ class Pirep extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(Pilot::class, 'reviewed_by');
-    }
-
-    public function financeEntry(): HasOne
-    {
-        return $this->hasOne(FinanceEntry::class);
     }
 
     public function positions(): HasMany
@@ -239,10 +244,38 @@ class Pirep extends Model
         return $hours.'h'.($minutes > 0 ? ' '.$minutes.'m' : '');
     }
 
+    public function fareUnitLabel(): string
+    {
+        if ($this->fare_unit) {
+            return fare_unit_label($this->fare_unit);
+        }
+
+        return $this->isCargo() ? 'per 100 lb' : 'per seat';
+    }
+
+    /**
+     * Weight unit used when this PIREP shows a cargo weight. Saved fare
+     * snapshots keep their original unit; reports without one use the
+     * airframe's saved weight unit.
+     */
+    public function cargoDisplayUnit(): string
+    {
+        return match ($this->fare_unit) {
+            'kg' => 'kg',
+            'lbs', '100lbs' => 'lbs',
+            default => $this->airframeType?->weightUnit() ?? Weight::UNIT_LBS,
+        };
+    }
+
+    public function cargoDisplayWeight(): int
+    {
+        return Weight::fromLbs((int) $this->cargo_lbs, $this->cargoDisplayUnit());
+    }
+
     public function getPayloadLabelAttribute(): string
     {
         if ($this->isCargo()) {
-            return number_format((int) $this->cargo_lbs).' lb cargo';
+            return weight($this->cargo_lbs, $this->cargoDisplayUnit()).' cargo';
         }
 
         return number_format((int) $this->passengers).' pax';

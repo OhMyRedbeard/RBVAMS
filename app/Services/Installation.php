@@ -289,9 +289,8 @@ class Installation
             'airline.name' => $data['airline_name'],
             'airline.icao' => strtoupper($data['airline_icao']),
             'airline.tagline' => 'A virtual airline built for the joy of flight — and nothing you will never use.',
-            'site.description' => 'Book a flight, file a PIREP and help write the route map. One fleet, one ledger, one clean platform.',
+            'site.description' => 'Book a flight, file a PIREP and help write the route map. One fleet, one clean platform.',
             'contact.email' => $data['admin']['email'],
-            'currency.symbol' => '$',
             'footer.text' => 'A lean virtual airline, built for the joy of flight.',
         ];
 

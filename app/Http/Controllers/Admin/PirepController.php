@@ -60,8 +60,8 @@ class PirepController extends Controller
             'arrivalAirport',
             'airframeType',
             'reviewer',
-            'financeEntry',
             'pilot',
+            'airframeClass',
             'scheduleFare',
         ]);
         $pirep->loadCount('positions');
@@ -81,8 +81,7 @@ class PirepController extends Controller
 
         $message = "PIREP {$pirep->reference} approved. "
             .($result['created'] ? 'Its city pair was added to the schedules. ' : 'Its city pair already had a schedule, so no duplicate was added. ')
-            ."Fare class: {$result['fare_name']}. "
-            .'Revenue recorded: '.money($result['revenue']).' ('.$result['category'].').';
+            .'Fare class: '.($result['fare_code'] ? $result['fare_code'].' · ' : '')."{$result['fare_name']}.";
 
         return redirect()->route('admin.pireps.show', $pirep)->with('success', $message);
     }
@@ -101,6 +100,6 @@ class PirepController extends Controller
             return redirect()->route('admin.pireps.show', $pirep)->with('error', $exception->getMessage());
         }
 
-        return redirect()->route('admin.pireps.show', $pirep)->with('success', "PIREP {$pirep->reference} was rejected. It did not change schedules or finances.");
+        return redirect()->route('admin.pireps.show', $pirep)->with('success', "PIREP {$pirep->reference} was rejected. It did not change schedules.");
     }
 }

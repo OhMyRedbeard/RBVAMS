@@ -24,7 +24,7 @@ class PilotAccountsTest extends TestCase
             'distance_nm' => 360,
             'base_fare' => '59.00',
         ]);
-        $fare = $schedule->defaultFareForType('passenger');
+        $class = $airframe->classesForType('passenger')->firstOrFail();
 
         return Booking::query()->create([
             'pilot_id' => $pilot->id,
@@ -32,10 +32,13 @@ class PilotAccountsTest extends TestCase
             'schedule_id' => $schedule->id,
             'airframe_type_id' => $airframe->id,
             'airframe_name' => $airframe->full_name,
-            'schedule_fare_id' => $fare?->id,
-            'fare_name' => $fare?->name,
-            'fare_price' => $fare?->price,
+            'airframe_class_id' => $class->id,
+            'fare_code' => $class->code,
+            'fare_name' => $class->name,
+            'fare_price' => $class->price,
             'fare_type' => 'passenger',
+            'fare_unit' => $class->unit(),
+            'class_capacity' => $airframe->totalCapacity(),
         ]);
     }
 

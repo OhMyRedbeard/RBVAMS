@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\AirframeClass;
 use App\Models\AirframeType;
 use App\Models\Airport;
 use App\Models\Pilot;
@@ -70,24 +71,56 @@ abstract class TestCase extends BaseTestCase
         );
     }
 
-    protected function airframe(string $icao = 'B738', int $capacity = 160, int $range = 3000, ?int $cargoCapacity = null): AirframeType
+    /**
+     * @param  array<string, string|int>  $classes  Class code => price.
+     */
+    protected function airframe(string $icao = 'B738', int $capacity = 160, int $range = 3000, ?int $cargoCapacity = null, array $classes = [], string $weightUnit = 'lbs'): AirframeType
     {
-        return AirframeType::query()->firstOrCreate(
+        $airframe = AirframeType::query()->firstOrCreate(
             ['icao_code' => $icao],
             [
                 'manufacturer' => 'Boeing',
-                'name' => $icao === 'B77F' ? '777F' : '737-800',
-                'passenger_capacity' => $capacity,
+                'name' => $icao === 'B77F' ? '777F' : ($icao === 'A20N' ? 'A320-200N' : '737-800'),
+                'type' => $cargoCapacity !== null ? AirframeType::TYPE_CARGO : AirframeType::TYPE_PASSENGER,
+                'weight_unit' => $weightUnit,
+                'passenger_capacity' => $cargoCapacity !== null ? 0 : $capacity,
                 'cargo_capacity_lbs' => $cargoCapacity,
                 'range_nm' => $range,
                 'cruise_speed_kts' => 450,
             ],
         );
+
+        if ($airframe->wasRecentlyCreated) {
+            if ($classes === []) {
+                $classes = $cargoCapacity !== null
+                    ? ['C' => '2.50']
+                    : ['Y' => '49.00'];
+            }
+
+            foreach ($classes as $code => $price) {
+                $airframe->classes()->create([
+                    'code' => strtoupper($code),
+                    'price' => (string) $price,
+                    'sort_order' => AirframeClass::CODES[strtoupper($code)]['sort'] ?? 99,
+                ]);
+            }
+
+            $airframe->refresh();
+        }
+
+        return $airframe;
     }
 
-    protected function cargoAirframe(string $icao = 'B77F', int $seats = 2, int $range = 9000, int $cargoCapacity = 180000): AirframeType
+    /**
+     * @param  array<string, string|int>  $classes
+     */
+    protected function cargoAirframe(string $icao = 'B77F', int $seats = 2, int $range = 9000, int $cargoCapacity = 180000, string $cargoPrice = '2.50', array $classes = [], string $weightUnit = 'lbs'): AirframeType
     {
-        return $this->airframe($icao, $seats, $range, $cargoCapacity);
+        if ($classes === []) {
+            $classes = ['C' => $cargoPrice];
+        }
+
+        return $this->airframe($icao, 0, $range, $cargoCapacity, $classes, $weightUnit);
     }
 
     /**

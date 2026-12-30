@@ -18,15 +18,14 @@ if (! function_exists('setting')) {
 
 if (! function_exists('money')) {
     /**
-     * Format an amount using the airline's currency symbol.
+     * Format a fare amount for display.
      */
     function money(float|int|string|null $amount, bool $absolute = false): string
     {
         $value = (float) ($amount ?? 0);
-        $symbol = (string) setting('currency.symbol', '$');
         $sign = $value < 0 && ! $absolute ? '-' : '';
 
-        return $sign.$symbol.number_format(abs($value), 2);
+        return $sign.'$'.number_format(abs($value), 2);
     }
 }
 
@@ -76,6 +75,55 @@ if (! function_exists('theme_asset')) {
         }
 
         return route('theme.asset', ['path' => $relative]).'?v='.filemtime($file);
+    }
+}
+
+if (! function_exists('weight_unit_label')) {
+    /**
+     * Short weight unit label: "lb" or "kg".
+     */
+    function weight_unit_label(?string $unit = null): string
+    {
+        return \App\Support\Weight::label($unit);
+    }
+}
+
+if (! function_exists('weight_value')) {
+    /**
+     * Whole number of the stored pound weight in the display unit.
+     */
+    function weight_value(int|float|string|null $lbs, ?string $unit = null): int
+    {
+        return \App\Support\Weight::fromLbs($lbs, $unit);
+    }
+}
+
+if (! function_exists('weight')) {
+    /**
+     * Format a stored pound weight in the given airframe unit (default pounds).
+     */
+    function weight(int|float|string|null $lbs, ?string $unit = null): string
+    {
+        if ($lbs === null || $lbs === '') {
+            return '—';
+        }
+
+        return \App\Support\Weight::format($lbs, $unit);
+    }
+}
+
+if (! function_exists('fare_unit_label')) {
+    /**
+     * Price label for a booking or PIREP fare unit snapshot.
+     */
+    function fare_unit_label(?string $unit): string
+    {
+        return match ($unit) {
+            'kg' => 'per kg',
+            'lbs' => 'per lb',
+            '100lbs' => 'per 100 lb',
+            default => 'per seat',
+        };
     }
 }
 

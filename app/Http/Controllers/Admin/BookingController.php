@@ -18,6 +18,7 @@ class BookingController extends Controller
                 'schedule.departureAirport',
                 'schedule.arrivalAirport',
                 'airframeType',
+                'airframeClass',
                 'pilot',
                 'scheduleFare',
                 'pirep',

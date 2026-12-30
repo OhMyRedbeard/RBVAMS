@@ -151,7 +151,7 @@
                                             <div class="rb-flight-route">
                                                 {{ $schedule->departureAirport->icao }} <i class="bi bi-airplane-fill" aria-hidden="true"></i> {{ $schedule->arrivalAirport->icao }}
                                             </div>
-                                            <div class="rb-flight-meta">{{ $booking->flight_number }} &middot; {{ $booking->fare_name ?: 'Standard fare' }}</div>
+                                            <div class="rb-flight-meta">{{ $booking->flight_number }} &middot; {{ $booking->classLabel() }}</div>
                                         </div>
                                         <div class="rb-flight-time">
                                             @if ($isFlown)

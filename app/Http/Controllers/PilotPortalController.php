@@ -24,7 +24,7 @@ class PilotPortalController extends Controller
         $stats = $pilots->statsForPilot($pilot);
         $bookings = Booking::query()
             ->where('pilot_id', $pilot->id)
-            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'scheduleFare', 'pirep'])
+            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeClass', 'scheduleFare', 'pirep'])
             ->latest()
             ->limit(5)
             ->get();
@@ -45,7 +45,7 @@ class PilotPortalController extends Controller
         $pilot = Auth::guard('pilot')->user();
         $bookings = Booking::query()
             ->where('pilot_id', $pilot->id)
-            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType', 'scheduleFare', 'pirep'])
+            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType', 'airframeClass', 'scheduleFare', 'pirep'])
             ->latest()
             ->paginate(12)
             ->withQueryString();

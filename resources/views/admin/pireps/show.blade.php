@@ -8,8 +8,10 @@
         $schedule = $preview['schedule'] ?? null;
         $isCargo = $preview['is_cargo'] ?? $pirep->isCargo();
         $fareName = $pirep->fare_name ?: ($preview['fare_name'] ?? ($isCargo ? 'Cargo' : 'Economy'));
+        $fareCode = $pirep->fare_code ?: ($preview['fare_code'] ?? null);
         $farePrice = $pirep->fare_price !== null ? $pirep->fare_price : ($preview['unit_price'] ?? '0.00');
-        $fareUnitLabel = \App\Models\Schedule::fareUnitLabel($isCargo ? \App\Models\Schedule::TYPE_CARGO : \App\Models\Schedule::TYPE_PASSENGER);
+        $fareUnitLabel = fare_unit_label($pirep->fare_unit ?: ($preview['unit'] ?? ($isCargo ? '100lbs' : 'seat')));
+        $startingClass = $schedule?->cheapestClass();
         $badgeClass = match ($pirep->status) {
             \App\Models\Pirep::STATUS_APPROVED => 'adm-badge-approved',
             \App\Models\Pirep::STATUS_REJECTED => 'adm-badge-rejected',
@@ -23,7 +25,6 @@
             \App\Models\Pirep::STATUS_IN_PROGRESS => 'bi-broadcast',
             default => 'bi-slash-circle',
         };
-        $scheduleDefaultFare = $schedule?->defaultFareForType($schedule->flight_type);
     @endphp
 
     <div class="adm-page-head">
@@ -116,7 +117,7 @@
                             <span>{{ $isCargo ? 'Cargo carried' : 'Passengers carried' }}</span>
                             <strong>
                                 @if ($isCargo)
-                                    {{ number_format((int) $pirep->cargo_lbs) }} lb
+                                    {{ weight((int) $pirep->cargo_lbs, $pirep->cargoDisplayUnit()) }}
                                 @else
                                     {{ number_format((int) $pirep->passengers) }} pax
                                 @endif
@@ -124,7 +125,7 @@
                         </div>
                         <div class="adm-detail-item">
                             <span>Fare class</span>
-                            <strong>{{ $fareName }}</strong>
+                            <strong>{{ $fareCode ? $fareCode.' · ' : '' }}{{ $fareName }}</strong>
                             <div class="adm-cell-sub">{{ money($farePrice) }} {{ $fareUnitLabel }}</div>
                         </div>
                         <div class="adm-detail-item">
@@ -137,11 +138,11 @@
                         </div>
                         <div class="adm-detail-item">
                             <span>Block fuel</span>
-                            <strong>{{ $pirep->block_fuel !== null ? number_format($pirep->block_fuel).' lb' : 'Not reported' }}</strong>
+                            <strong>{{ $pirep->block_fuel !== null ? weight($pirep->block_fuel, $pirep->airframeType?->weightUnit()) : 'Not reported' }}</strong>
                         </div>
                         <div class="adm-detail-item">
                             <span>Fuel used</span>
-                            <strong>{{ $pirep->fuel_used !== null ? number_format($pirep->fuel_used).' lb' : 'Not reported' }}</strong>
+                            <strong>{{ $pirep->fuel_used !== null ? weight($pirep->fuel_used, $pirep->airframeType?->weightUnit()) : 'Not reported' }}</strong>
                         </div>
                         <div class="adm-detail-item">
                             <span>Block off / on</span>
@@ -195,14 +196,13 @@
                                 a new {{ $pirep->departureAirport->icao }} &rarr; {{ $pirep->arrivalAirport->icao }} {{ $isCargo ? 'cargo' : 'passenger' }} schedule is added once.
                             @endif
                             <br>
-                            {{ $isCargo ? 'Cargo' : 'Passenger' }} fare class <strong>{{ $preview['fare_name'] }}</strong>:
-                            {{ money($preview['unit_price']) }} {{ $preview['unit_label'] }} &times;
+                            {{ $isCargo ? 'Cargo' : 'Passenger' }} fare class <strong>{{ $preview['fare_code'] ? $preview['fare_code'].' · ' : '' }}{{ $preview['fare_name'] }}</strong>:
+                            {{ money($preview['unit_price']) }} {{ $preview['unit_label'] }}.
                             @if ($isCargo)
-                                {{ number_format((int) $preview['payload']) }} lb &divide; 100
+                                Cargo carried: <strong>{{ $preview['payload_label'] }}</strong>.
                             @else
-                                {{ number_format((int) $preview['payload']) }} passengers
+                                Passengers carried: <strong>{{ number_format((int) $preview['payload']) }}</strong>.
                             @endif
-                            = <strong>{{ money($preview['revenue']) }}</strong> recorded as {{ $preview['category'] }}.
                         </div>
 
                         <form method="POST" action="{{ route('admin.pireps.approve', $pirep) }}" class="adm-form mb-3">
@@ -257,12 +257,6 @@
                             <span>Reviewed on</span>
                             <strong>{{ $pirep->reviewed_at?->format('M j, Y \a\t H:i') ?? '—' }}</strong>
                         </div>
-                        @if ($pirep->financeEntry)
-                            <div class="adm-glance">
-                                <span>{{ $pirep->financeEntry->category ?: 'Revenue' }} recorded</span>
-                                <strong class="adm-amount adm-amount-income">{{ money($pirep->financeEntry->amount) }}</strong>
-                            </div>
-                        @endif
                         @if ($pirep->admin_note)
                             <div class="mt-3">
                                 <p class="adm-note-quote mb-0">{{ $pirep->admin_note }}</p>
@@ -293,14 +287,15 @@
                             <span>Schedule sells</span>
                             <strong>{{ $schedule->flight_type_label }}</strong>
                         </div>
-                        @if ($scheduleDefaultFare)
+                        @if ($startingClass)
                             <div class="adm-glance">
-                                <span>Default {{ $schedule->isCargo() ? 'cargo' : 'passenger' }} fare</span>
-                                <strong>{{ $scheduleDefaultFare->name }} &middot; {{ money($scheduleDefaultFare->price) }} {{ $scheduleDefaultFare->unitLabel() }}</strong>
+                                <span>Cheapest class in fleet</span>
+                                <strong>{{ $startingClass->code }} &middot; {{ $startingClass->name }} &middot; {{ money($startingClass->price) }} {{ $startingClass->unitLabel() }}</strong>
                             </div>
                         @endif
-                        <div class="mt-3">
-                            <a class="btn adm-btn-soft adm-btn-sm w-100" href="{{ route('admin.schedules.fares.edit', $schedule) }}"><i class="bi bi-tags" aria-hidden="true"></i> Open fares &amp; classes</a>
+                        <div class="mt-3 d-grid gap-2">
+                            <a class="btn adm-btn-soft adm-btn-sm" href="{{ route('admin.schedules.edit', $schedule) }}"><i class="bi bi-gear" aria-hidden="true"></i> Schedule settings</a>
+                            <a class="btn adm-btn-ghost adm-btn-sm" href="{{ route('admin.fleet.index') }}"><i class="bi bi-tags" aria-hidden="true"></i> Open Fleet</a>
                         </div>
                     @else
                         <div class="adm-decision-box">

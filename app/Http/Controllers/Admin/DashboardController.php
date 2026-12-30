@@ -5,20 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AirframeType;
 use App\Models\Booking;
-use App\Models\FinanceEntry;
 use App\Models\Livery;
 use App\Models\Pilot;
 use App\Models\Pirep;
 use App\Models\Schedule;
-use App\Services\Finance;
 use Illuminate\Contracts\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Finance $finance): View
+    public function __invoke(): View
     {
-        $totals = $finance->totals();
-
         $counts = [
             'fleet' => AirframeType::query()->count(),
             'schedules' => Schedule::query()->count(),
@@ -35,18 +31,12 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $recentEntries = FinanceEntry::query()
-            ->orderByDesc('occurred_on')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get();
-
         $recentBookings = Booking::query()
             ->with(['pilot', 'schedule.departureAirport', 'schedule.arrivalAirport'])
             ->latest()
             ->limit(5)
             ->get();
 
-        return view('admin::dashboard', compact('totals', 'counts', 'pendingPireps', 'recentEntries', 'recentBookings'));
+        return view('admin::dashboard', compact('counts', 'pendingPireps', 'recentBookings'));
     }
 }

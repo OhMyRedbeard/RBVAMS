@@ -72,9 +72,7 @@
 
                             @php
                                 $featuredIsCargo = $featured->isCargo();
-                                $featuredFare = $featuredIsCargo
-                                    ? ($featured->defaultFareForType('cargo')?->price ?? \App\Models\Schedule::defaultCargoRateFor($featured->distance_nm))
-                                    : $featured->base_fare;
+                                $featuredClass = $featured->cheapestClass();
                             @endphp
                             <div class="rb-dispatch-meta">
                                 <div>
@@ -82,8 +80,8 @@
                                     <strong>{{ number_format($featured->distance_nm) }} nm</strong>
                                 </div>
                                 <div>
-                                    <span>{{ $featuredIsCargo ? 'Cargo / 100 lb' : 'Fare / seat' }}</span>
-                                    <strong>{{ money($featuredFare) }}</strong>
+                                    <span>{{ $featuredIsCargo ? 'Cargo / '.($featuredClass?->airframeType?->weightLabel() ?? 'lb') : 'Fare / seat' }}</span>
+                                    <strong>{{ $featuredClass ? money($featuredClass->price) : '—' }}</strong>
                                 </div>
                                 <div>
                                     <span>Booked</span>
@@ -125,7 +123,7 @@
                         <span class="rb-feature-num">01</span>
                         <div class="rb-feature-icon"><i class="bi bi-airplane-engines" aria-hidden="true"></i></div>
                         <h3>One fleet, no subfleets</h3>
-                        <p>An administrator adds an airframe type once, with passenger seats and cargo capacity. It is in the fleet and ready to book. No subfleets, no individual airframe records, no extra steps.</p>
+                        <p>An administrator adds an airframe type once with its total capacity, weight unit and class prices. Passenger classes F, J, W and Y sell seats across the total cabin; cargo class C sells weight per the airframe's own unit (kg or lb). No subfleets, no individual airframe records, no extra steps.</p>
                     </article>
                 </div>
                 <div class="col-md-4">
@@ -139,9 +137,9 @@
                 <div class="col-md-4">
                     <article class="rb-feature">
                         <span class="rb-feature-num">03</span>
-                        <div class="rb-feature-icon"><i class="bi bi-safe2" aria-hidden="true"></i></div>
-                        <h3>One company ledger</h3>
-                        <p>Fares and expenses roll into one airline balance. No pilot pay, no virtual wallets, no noise. Just what the company earned and what it spent.</p>
+                        <div class="rb-feature-icon"><i class="bi bi-cloud-arrow-down" aria-hidden="true"></i></div>
+                        <h3>SimBrief airframes</h3>
+                        <p>Enter an ICAO type code and fetch its SimBrief variants. Each airframe records its own weight unit (kg or lb), total capacity and class prices, so kg cargo aircraft and lb passenger aircraft sit side by side.</p>
                     </article>
                 </div>
             </div>
@@ -222,7 +220,7 @@
                     <div class="col-lg-9">
                         <p class="rb-kicker">From PIREP to route</p>
                         <h2>{{ appearance_wording('home.cta_title') }}</h2>
-                        <p>Sign in to your pilot account, book the flight with your fare class, fly it in your simulator with WingACARS or by hand, and file a PIREP. An administrator approves it and the schedule and ledger take care of themselves.</p>
+                        <p>Sign in to your pilot account, book the flight with your fare class, fly it in your simulator with WingACARS or by hand, and file a PIREP. An administrator approves it and the schedule takes care of itself.</p>
 
                         <div class="rb-cta-steps">
                             <span class="rb-cta-step"><b>01</b> Book a flight</span>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Weight;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,9 +17,13 @@ use Illuminate\Support\Str;
     'airframe_name',
     'pilot_id',
     'schedule_fare_id',
+    'airframe_class_id',
+    'fare_code',
     'fare_name',
     'fare_price',
     'fare_type',
+    'fare_unit',
+    'class_capacity',
     'pirep_id',
     'simbrief_id',
     'simbrief_url',
@@ -37,6 +42,7 @@ class Booking extends Model
     {
         return [
             'fare_price' => 'decimal:2',
+            'class_capacity' => 'integer',
             'simbrief_generated_at' => 'datetime',
         ];
     }
@@ -78,6 +84,11 @@ class Booking extends Model
         return $this->belongsTo(ScheduleFare::class);
     }
 
+    public function airframeClass(): BelongsTo
+    {
+        return $this->belongsTo(AirframeClass::class);
+    }
+
     public function pirep(): BelongsTo
     {
         return $this->belongsTo(Pirep::class);
@@ -100,7 +111,34 @@ class Booking extends Model
 
     public function fareUnitLabel(): string
     {
-        return Schedule::fareUnitLabel($this->fare_type ?: Schedule::TYPE_PASSENGER);
+        if ($this->fare_unit) {
+            return fare_unit_label($this->fare_unit);
+        }
+
+        return ($this->fare_type ?: Schedule::TYPE_PASSENGER) === Schedule::TYPE_CARGO ? 'per 100 lb' : 'per seat';
+    }
+
+    /**
+     * Weight unit for displaying this booking's class capacity.
+     */
+    public function capacityWeightUnit(): string
+    {
+        if (in_array($this->fare_unit, ['kg', 'lbs'], true)) {
+            return $this->fare_unit;
+        }
+
+        if ($this->fare_unit === '100lbs') {
+            return Weight::UNIT_LBS;
+        }
+
+        return $this->airframeType?->weightUnit() ?? Weight::UNIT_LBS;
+    }
+
+    public function classLabel(): string
+    {
+        $code = $this->fare_code ?: $this->airframeClass?->code;
+
+        return ($code ? $code.' · ' : '').($this->fare_name ?: 'Standard fare');
     }
 
     public function simbriefStaticId(): string

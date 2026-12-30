@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
-use App\Models\FinanceEntry;
+use App\Models\AirframeClass;
+use App\Models\Pilot;
 use App\Models\Pirep;
 use App\Models\Schedule;
 use App\Models\ScheduleFare;
-use App\Models\Pilot;
-use App\Support\Money;
+use App\Support\Weight;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,18 +17,16 @@ class PirepReviewer
     /**
      * Approve a PIREP.
      *
-     * The PIREP's city pair is added to the schedules once. Revenue uses the
-     * PIREP's fare class: fare per seat times passengers, or cargo rate per
-     * 100 lb times cargo pounds. If the chosen fare class was deleted after
-     * filing, the fare snapshot saved on the PIREP is honored.
+     * The PIREP's city pair is added to the schedules once. The report keeps
+     * its class snapshot (fare code, name, price and unit) for later display.
      *
-     * @return array{schedule: Schedule, created: bool, revenue: string, fare: ScheduleFare|null, fare_name: string, category: string}
+     * @return array{schedule: Schedule, created: bool, fare: AirframeClass|null, fare_name: string, fare_code: string|null}
      */
     public function approve(Pirep $pirep, Pilot $reviewer): array
     {
         return DB::transaction(function () use ($pirep, $reviewer): array {
             $locked = Pirep::query()
-                ->with(['departureAirport', 'arrivalAirport'])
+                ->with(['departureAirport', 'arrivalAirport', 'scheduleFare', 'airframeClass'])
                 ->lockForUpdate()
                 ->findOrFail($pirep->getKey());
 
@@ -37,6 +35,7 @@ class PirepReviewer
             }
 
             $type = $locked->isCargo() ? Schedule::TYPE_CARGO : Schedule::TYPE_PASSENGER;
+            $isCargo = $type === Schedule::TYPE_CARGO;
 
             $schedule = Schedule::query()->firstOrCreate(
                 [
@@ -45,7 +44,7 @@ class PirepReviewer
                 ],
                 [
                     'distance_nm' => $locked->distance_nm,
-                    'base_fare' => $type === Schedule::TYPE_CARGO
+                    'base_fare' => $isCargo
                         ? Schedule::defaultCargoRateFor((int) $locked->distance_nm)
                         : Schedule::defaultFareFor((int) $locked->distance_nm),
                     'flight_type' => $type,
@@ -53,55 +52,18 @@ class PirepReviewer
             );
 
             $created = $schedule->wasRecentlyCreated;
-            $resolved = $this->resolveFare($locked, $schedule, true);
-            $fare = $resolved['fare'];
-            $unitPrice = $resolved['price'];
-
-            if ($type === Schedule::TYPE_CARGO) {
-                $payload = max(0, (int) $locked->cargo_lbs);
-                $revenueCents = (int) round(Money::toCents($unitPrice) * $payload / 100);
-                $category = 'Cargo revenue';
-                $description = sprintf(
-                    'Cargo revenue · %s · %s → %s · %s lb · %s',
-                    $locked->flight_number,
-                    $locked->departureAirport->icao,
-                    $locked->arrivalAirport->icao,
-                    number_format($payload),
-                    $resolved['name'],
-                );
-            } else {
-                $payload = max(0, (int) $locked->passengers);
-                $revenueCents = Money::toCents($unitPrice) * $payload;
-                $category = 'Fare revenue';
-                $description = sprintf(
-                    'Fare revenue · %s · %s → %s · %d passengers · %s',
-                    $locked->flight_number,
-                    $locked->departureAirport->icao,
-                    $locked->arrivalAirport->icao,
-                    $payload,
-                    $resolved['name'],
-                );
-            }
-
-            $revenue = Money::fromCents($revenueCents);
-
-            FinanceEntry::query()->create([
-                'type' => FinanceEntry::TYPE_INCOME,
-                'category' => $category,
-                'description' => Str::limit($description, 252, ''),
-                'amount' => $revenue,
-                'occurred_on' => $locked->flight_date->toDateString(),
-                'source' => FinanceEntry::SOURCE_PIREP,
-                'pirep_id' => $locked->id,
-                'created_by' => $reviewer->getKey(),
-            ]);
+            $resolved = $this->resolveFare($locked, $schedule);
+            $class = $resolved['class'];
 
             $locked->forceFill([
                 'status' => Pirep::STATUS_APPROVED,
                 'schedule_id' => $schedule->id,
-                'schedule_fare_id' => $fare?->id,
+                'airframe_class_id' => $class?->id,
+                'fare_code' => $resolved['code'],
                 'fare_name' => $resolved['name'],
-                'fare_price' => $unitPrice,
+                'fare_price' => $resolved['price'],
+                'fare_unit' => $resolved['unit'],
+                'class_capacity' => $locked->class_capacity ?: $this->airframeCapacity($locked),
                 'flight_type' => $type,
                 'reviewed_at' => now(),
                 'reviewed_by' => $reviewer->getKey(),
@@ -110,23 +72,22 @@ class PirepReviewer
             return [
                 'schedule' => $schedule,
                 'created' => $created,
-                'revenue' => $revenue,
-                'fare' => $fare,
+                'fare' => $class,
                 'fare_name' => $resolved['name'],
-                'category' => $category,
+                'fare_code' => $resolved['code'],
             ];
         });
     }
 
     /**
-     * Preview the fare and revenue that approving this PIREP would record.
-     * Does not create a schedule or fare.
+     * Preview the class and payload that approving this PIREP will use.
+     * Does not create a schedule, fare or any other record.
      *
-     * @return array{schedule: Schedule|null, fare: ScheduleFare|null, fare_name: string, unit_price: string, unit_label: string, revenue: string, is_cargo: bool, payload: int, category: string}
+     * @return array{schedule: Schedule|null, class: AirframeClass|null, fare: AirframeClass|null, fare_name: string, fare_code: string|null, unit_price: string, unit: string, unit_label: string, is_cargo: bool, payload: int, payload_label: string}
      */
     public function preview(Pirep $pirep): array
     {
-        $pirep->loadMissing(['departureAirport', 'arrivalAirport', 'scheduleFare']);
+        $pirep->loadMissing(['departureAirport', 'arrivalAirport', 'scheduleFare', 'airframeClass', 'airframeType']);
 
         $schedule = null;
 
@@ -141,24 +102,30 @@ class PirepReviewer
                 ->first();
         }
 
-        $resolved = $this->resolveFare($pirep, $schedule, false);
+        $resolved = $this->resolveFare($pirep, $schedule);
         $isCargo = $resolved['type'] === Schedule::TYPE_CARGO;
-        $unitPrice = $resolved['price'];
-        $payload = $isCargo ? max(0, (int) $pirep->cargo_lbs) : max(0, (int) $pirep->passengers);
-        $revenueCents = $isCargo
-            ? (int) round(Money::toCents($unitPrice) * $payload / 100)
-            : Money::toCents($unitPrice) * $payload;
+        $unit = $resolved['unit'];
+
+        if ($isCargo) {
+            $cargoLbs = max(0, (int) $pirep->cargo_lbs);
+            [$payload, $payloadLabel] = $this->cargoPayload($cargoLbs, $unit);
+        } else {
+            $payload = max(0, (int) $pirep->passengers);
+            $payloadLabel = number_format($payload).' '.Str::plural('passenger', $payload);
+        }
 
         return [
             'schedule' => $schedule,
-            'fare' => $resolved['fare'],
+            'class' => $resolved['class'],
+            'fare' => $resolved['class'],
             'fare_name' => $resolved['name'],
-            'unit_price' => $unitPrice,
-            'unit_label' => Schedule::fareUnitLabel($resolved['type']),
-            'revenue' => Money::fromCents($revenueCents),
+            'fare_code' => $resolved['code'],
+            'unit_price' => $resolved['price'],
+            'unit' => $unit,
+            'unit_label' => fare_unit_label($unit),
             'is_cargo' => $isCargo,
             'payload' => $payload,
-            'category' => $isCargo ? 'Cargo revenue' : 'Fare revenue',
+            'payload_label' => $payloadLabel,
         ];
     }
 
@@ -183,18 +150,47 @@ class PirepReviewer
     }
 
     /**
-     * Choose the fare used for a PIREP in one place for preview and approval.
+     * Resolve the fare snapshot used for preview and approval.
      *
-     * Preference order: the saved fare class when that row still exists for
-     * this schedule and type, then the PIREP's own fare snapshot (so deleting
-     * a class never changes an existing report), then the schedule default.
+     * Preference order: the PIREP's own fare snapshot, its saved airframe
+     * class (when the snapshot has no price), the legacy schedule fare row,
+     * the airframe class defaults, and finally a legacy route fallback.
      *
-     * @return array{fare: ScheduleFare|null, name: string, price: string, type: string}
+     * @return array{class: AirframeClass|null, name: string, code: string|null, price: string, unit: string, type: string}
      */
-    private function resolveFare(Pirep $pirep, ?Schedule $schedule, bool $createDefault): array
+    private function resolveFare(Pirep $pirep, ?Schedule $schedule): array
     {
         $type = $pirep->isCargo() ? Schedule::TYPE_CARGO : Schedule::TYPE_PASSENGER;
         $fallbackName = $type === Schedule::TYPE_CARGO ? 'Cargo' : 'Economy';
+        $fallbackCode = $type === Schedule::TYPE_CARGO ? AirframeClass::CODE_CARGO : AirframeClass::CODE_ECONOMY;
+        $unit = $this->normalizeUnit($pirep->fare_unit, $type);
+        $class = $pirep->airframeClass;
+
+        if ($class !== null && $class->type !== $type) {
+            $class = null;
+        }
+
+        if ($pirep->fare_price !== null) {
+            return [
+                'class' => $class,
+                'name' => $pirep->fare_name ?: ($class?->name ?? $fallbackName),
+                'code' => $pirep->fare_code ?: $class?->code,
+                'price' => (string) $pirep->fare_price,
+                'unit' => $unit,
+                'type' => $type,
+            ];
+        }
+
+        if ($class !== null) {
+            return [
+                'class' => $class,
+                'name' => $class->name,
+                'code' => $class->code,
+                'price' => (string) $class->price,
+                'unit' => $class->unit(),
+                'type' => $type,
+            ];
+        }
 
         if ($schedule !== null && $pirep->schedule_fare_id !== null) {
             $candidate = $pirep->scheduleFare ?? ScheduleFare::query()->find($pirep->schedule_fare_id);
@@ -203,56 +199,100 @@ class PirepReviewer
                 && (int) $candidate->schedule_id === (int) $schedule->id
                 && $candidate->type === $type) {
                 return [
-                    'fare' => $candidate,
+                    'class' => null,
                     'name' => $candidate->name,
+                    'code' => null,
                     'price' => (string) $candidate->price,
+                    'unit' => $type === Schedule::TYPE_CARGO ? '100lbs' : 'seat',
                     'type' => $type,
                 ];
             }
         }
 
-        if ($pirep->fare_price !== null) {
-            return [
-                'fare' => null,
-                'name' => $pirep->fare_name ?: $fallbackName,
-                'price' => (string) $pirep->fare_price,
-                'type' => $type,
-            ];
-        }
+        if ($pirep->airframe_type_id !== null) {
+            $defaultClass = AirframeClass::query()
+                ->where('airframe_type_id', $pirep->airframe_type_id)
+                ->whereIn('code', AirframeClass::codesForType($type))
+                ->orderBy('price')
+                ->first();
 
-        if ($schedule !== null) {
-            $fare = $createDefault
-                ? $schedule->ensureDefaultFare($type)
-                : $schedule->defaultFareForType($type);
-
-            if ($fare !== null) {
+            if ($defaultClass !== null) {
                 return [
-                    'fare' => $fare,
-                    'name' => $fare->name,
-                    'price' => (string) $fare->price,
+                    'class' => $defaultClass,
+                    'name' => $defaultClass->name,
+                    'code' => $defaultClass->code,
+                    'price' => (string) $defaultClass->price,
+                    'unit' => $defaultClass->unit(),
                     'type' => $type,
                 ];
             }
+        }
 
-            $price = $type === Schedule::TYPE_CARGO
-                ? Schedule::defaultCargoRateFor((int) $schedule->distance_nm)
-                : number_format((float) ($schedule->base_fare ?: Schedule::defaultFareFor((int) $schedule->distance_nm)), 2, '.', '');
+        if ($type === Schedule::TYPE_CARGO) {
+            $price = $schedule?->fares()
+                ->where('type', Schedule::TYPE_CARGO)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->value('price') ?? ($schedule !== null
+                    ? Schedule::defaultCargoRateFor((int) $schedule->distance_nm)
+                    : Schedule::defaultCargoRateFor((int) $pirep->distance_nm));
 
             return [
-                'fare' => null,
+                'class' => null,
                 'name' => $fallbackName,
-                'price' => $price,
+                'code' => $fallbackCode,
+                'price' => (string) $price,
+                'unit' => '100lbs',
                 'type' => $type,
             ];
         }
+
+        $price = $schedule !== null
+            ? (string) ($schedule->base_fare ?: Schedule::defaultFareFor((int) $schedule->distance_nm))
+            : Schedule::defaultFareFor((int) $pirep->distance_nm);
 
         return [
-            'fare' => null,
+            'class' => null,
             'name' => $fallbackName,
-            'price' => $type === Schedule::TYPE_CARGO
-                ? Schedule::defaultCargoRateFor((int) $pirep->distance_nm)
-                : Schedule::defaultFareFor((int) $pirep->distance_nm),
+            'code' => $fallbackCode,
+            'price' => $price,
+            'unit' => 'seat',
             'type' => $type,
         ];
+    }
+
+    private function normalizeUnit(?string $unit, string $type): string
+    {
+        if ($type !== Schedule::TYPE_CARGO) {
+            return 'seat';
+        }
+
+        return in_array($unit, ['kg', 'lbs', '100lbs'], true) ? $unit : '100lbs';
+    }
+
+    /**
+     * Cargo weight expressed in the saved fare unit.
+     *
+     * @return array{0: int, 1: string} The amount and a display label.
+     */
+    private function cargoPayload(int $cargoLbs, string $unit): array
+    {
+        if ($unit === 'kg') {
+            $amount = (int) round($cargoLbs / Weight::LBS_PER_KG);
+
+            return [$amount, number_format($amount).' kg'];
+        }
+
+        return [$cargoLbs, number_format($cargoLbs).' lb'];
+    }
+
+    /**
+     * Capacity snapshot for new approvals when the PIREP did not save one.
+     */
+    private function airframeCapacity(Pirep $pirep): ?int
+    {
+        $capacity = $pirep->airframeType?->totalCapacity();
+
+        return $capacity ?: null;
     }
 }
