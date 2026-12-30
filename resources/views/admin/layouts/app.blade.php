@@ -96,7 +96,7 @@
                     <a class="adm-view-site" href="{{ route('home') }}" target="_blank" rel="noopener">
                         <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open crew center
                     </a>
-                    <div class="adm-sidebar-version">RBVAMS v1.3.0 &middot; Laravel {{ app()->version() }}</div>
+                    <div class="adm-sidebar-version">RBVAMS v1.3.1 &middot; Laravel {{ app()->version() }}</div>
                 </div>
             </div>
         </aside>

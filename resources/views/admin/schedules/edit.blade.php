@@ -12,7 +12,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> <a href="{{ route('admin.schedules.index') }}">Schedules</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Settings</p>
             <h2>Schedule settings &middot; {{ $routeLabel }}</h2>
-            <p>{{ $schedule->flight_number }} &middot; {{ number_format($schedule->distance_nm) }} nm. Choose whether this route sells passenger seats or cargo space. The ticket prices and capacities come from the matching aircraft classes in Fleet.</p>
+            <p>{{ $schedule->flight_number }} &middot; {{ number_format($schedule->distance_nm) }} nm. Choose whether this route sells passenger seats or cargo space. Total capacity and standard ticket prices come from the matching aircraft in Fleet.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-outline" href="{{ route('admin.schedules.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to schedules</a>
@@ -66,9 +66,9 @@
                 </div>
                 <div class="adm-card-body">
                     <div class="adm-decision-box mb-3">
-                        <strong>Passenger flights:</strong> each passenger aircraft sets its own total seat capacity and ticket prices for F (First), J (Business), W (Premium Economy) and Y (Economy) per seat. An Economy seat on a larger aircraft can cost more than on a smaller one. Classes do not have separate capacities.
+                        <strong>Passenger flights:</strong> each passenger aircraft has one total seat capacity from SimBrief and standard ticket prices for F (First), J (Business), W (Premium Economy) and Y (Economy) per seat. An Economy seat on a larger aircraft costs more than on a smaller one. Classes do not have separate capacities.
                         <br><br>
-                        <strong>Cargo flights:</strong> each cargo aircraft has no passenger seats. It has one total cargo capacity and a C (Cargo) rate per the airframe weight unit (kg or lb), taken from the SimBrief airframe variant.
+                        <strong>Cargo flights:</strong> each cargo aircraft has no passenger seats. It has one total cargo capacity and a standard C (Cargo) rate per the airframe weight unit (kg or lb), filled automatically when the airframe is added.
                         <br><br>
                         When a PIREP is approved, the fare class snapshot is saved with the report.
                     </div>

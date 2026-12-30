@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Fleet</p>
             <h2>Fleet</h2>
-            <p>Airframe types only. Each aircraft is Passenger or Cargo with one total capacity and its own weight unit from SimBrief. Each airframe sets its own class prices: F, J, W and Y per seat, or C per weight unit.</p>
+            <p>Airframe types only. Each aircraft is Passenger or Cargo with one total capacity and its own weight unit from SimBrief. Standard class prices are filled automatically when an airframe is added: passenger fares scale with the SimBrief seat count, and C uses the standard cargo rate per weight unit.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-primary" href="{{ route('admin.fleet.create') }}">
@@ -22,7 +22,7 @@
             <div class="adm-empty py-5">
                 <div class="adm-empty-icon"><i class="bi bi-airplane-engines" aria-hidden="true"></i></div>
                 <h3>Your fleet is empty</h3>
-                <p>Add your first airframe type with its total capacity, weight unit and class prices. It will appear in the booking dropdown and the PIREP form immediately.</p>
+                <p>Add your first airframe type from SimBrief. It will appear in the booking dropdown and the PIREP form immediately.</p>
                 <a class="btn adm-btn-primary" href="{{ route('admin.fleet.create') }}">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> Add your first airframe type
                 </a>

@@ -95,6 +95,36 @@ class AirframeClass extends Model
         return $type === Schedule::TYPE_CARGO ? self::CARGO_CODES : self::PASSENGER_CODES;
     }
 
+    /**
+     * Standard class prices filled silently when an airframe is added.
+     *
+     * SimBrief has no ticket price fields, so passenger fares scale with the
+     * SimBrief seat count and cargo uses a standard per-pound rate converted
+     * to the airframe's weight unit.
+     *
+     * @return array<string, string>
+     */
+    public static function standardPrices(string $type, int $seats = 0, ?string $weightUnit = null): array
+    {
+        if ($type === Schedule::TYPE_CARGO) {
+            $ratePerLb = 2.50;
+            $rate = Weight::normalize($weightUnit) === Weight::UNIT_KG
+                ? $ratePerLb * Weight::LBS_PER_KG
+                : $ratePerLb;
+
+            return [self::CODE_CARGO => number_format(round($rate, 2), 2, '.', '')];
+        }
+
+        $economy = max(49.0, round(max(1, $seats) * 0.35, 2));
+
+        return [
+            self::CODE_FIRST => number_format(round($economy * 4.5, 2), 2, '.', ''),
+            self::CODE_BUSINESS => number_format(round($economy * 2.8, 2), 2, '.', ''),
+            self::CODE_PREMIUM_ECONOMY => number_format(round($economy * 1.4, 2), 2, '.', ''),
+            self::CODE_ECONOMY => number_format($economy, 2, '.', ''),
+        ];
+    }
+
     public function airframeType(): BelongsTo
     {
         return $this->belongsTo(AirframeType::class);

@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class FleetController extends Controller
@@ -34,9 +33,8 @@ class FleetController extends Controller
     public function create(): View
     {
         $airframe = new AirframeType(['type' => AirframeType::TYPE_PASSENGER, 'weight_unit' => Weight::UNIT_LBS]);
-        $classes = collect();
 
-        return view('admin::fleet.form', compact('airframe', 'classes'));
+        return view('admin::fleet.form', compact('airframe'));
     }
 
     /**
@@ -71,11 +69,11 @@ class FleetController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        [$data, $classRows] = $this->validated($request);
+        $data = $this->validated($request);
 
-        $airframe = DB::transaction(function () use ($data, $classRows): AirframeType {
+        $airframe = DB::transaction(function () use ($data): AirframeType {
             $airframe = AirframeType::query()->create($data);
-            $this->syncClasses($airframe, $classRows);
+            $this->syncClasses($airframe, true);
 
             return $airframe;
         });
@@ -89,19 +87,17 @@ class FleetController extends Controller
 
     public function edit(AirframeType $airframeType): View
     {
-        $airframeType->load('classes');
-        $classes = $airframeType->classes->keyBy('code');
-
-        return view('admin::fleet.form', ['airframe' => $airframeType, 'classes' => $classes]);
+        return view('admin::fleet.form', ['airframe' => $airframeType]);
     }
 
     public function update(Request $request, AirframeType $airframeType): RedirectResponse
     {
-        [$data, $classRows] = $this->validated($request, $airframeType);
+        $data = $this->validated($request, $airframeType);
+        $typeChanged = $airframeType->type !== $data['type'];
 
-        DB::transaction(function () use ($airframeType, $data, $classRows): void {
+        DB::transaction(function () use ($airframeType, $data, $typeChanged): void {
             $airframeType->update($data);
-            $this->syncClasses($airframeType, $classRows);
+            $this->syncClasses($airframeType, $typeChanged);
         });
 
         $airframeType->refresh();
@@ -122,36 +118,36 @@ class FleetController extends Controller
     }
 
     /**
-     * @param  array<string, array{price: string}|null>  $classRows
+     * Create the standard class set with automatic prices. Existing airframes
+     * keep their saved classes and prices when edited without a role change.
      */
-    private function syncClasses(AirframeType $airframe, array $classRows): void
+    private function syncClasses(AirframeType $airframe, bool $replace): void
     {
-        $allowedCodes = AirframeClass::codesForType($airframe->type);
-
-        foreach ($classRows as $code => $row) {
-            if ($row === null) {
-                $airframe->classes()->where('code', $code)->get()->each->delete();
-
-                continue;
-            }
-
-            $airframe->classes()->updateOrCreate(
-                ['code' => $code],
-                [
-                    'price' => $row['price'],
-                    'sort_order' => AirframeClass::CODES[$code]['sort'] ?? 99,
-                ],
-            );
+        if (! $replace) {
+            return;
         }
 
-        // Remove classes that no longer belong to this aircraft type.
-        $airframe->classes()->whereNotIn('code', $allowedCodes)->get()->each->delete();
+        $airframe->classes()->get()->each->delete();
+
+        $prices = AirframeClass::standardPrices(
+            $airframe->type,
+            (int) $airframe->passenger_capacity,
+            $airframe->weightUnit(),
+        );
+
+        foreach (AirframeClass::codesForType($airframe->type) as $code) {
+            $airframe->classes()->create([
+                'code' => $code,
+                'price' => $prices[$code],
+                'sort_order' => AirframeClass::CODES[$code]['sort'] ?? 99,
+            ]);
+        }
     }
 
     /**
-     * Validate the airframe, its total capacity and its class prices.
+     * Validate the airframe and the total capacity supplied by SimBrief.
      *
-     * @return array{0: array<string, mixed>, 1: array<string, array{price: string}|null>}
+     * @return array<string, mixed>
      */
     private function validated(Request $request, ?AirframeType $airframe = null): array
     {
@@ -201,9 +197,9 @@ class FleetController extends Controller
             $capacity = $request->validate([
                 'cargo_capacity' => ['required', 'integer', 'min:1', 'max:'.Weight::maxInput($weightUnit)],
             ], [
-                'cargo_capacity.required' => "Enter the total cargo capacity in {$weightLabel}.",
-                'cargo_capacity.integer' => "Enter the total cargo capacity as a whole number of {$weightLabel}.",
-                'cargo_capacity.min' => 'Enter a cargo capacity of at least 1 '.$weightLabel.'.',
+                'cargo_capacity.required' => 'SimBrief did not provide a cargo capacity for this variant. Choose another variant.',
+                'cargo_capacity.integer' => "The total cargo capacity must be a whole number of {$weightLabel}.",
+                'cargo_capacity.min' => 'The total cargo capacity must be at least 1 '.$weightLabel.'.',
                 'cargo_capacity.max' => 'Cargo capacity cannot be more than '.number_format(Weight::maxInput($weightUnit)).' '.$weightLabel.'.',
             ], [
                 'cargo_capacity' => 'total cargo capacity',
@@ -215,9 +211,9 @@ class FleetController extends Controller
             $capacity = $request->validate([
                 'passenger_capacity' => ['required', 'integer', 'min:1', 'max:1000'],
             ], [
-                'passenger_capacity.required' => 'Enter the total passenger seat capacity.',
-                'passenger_capacity.integer' => 'Enter the total passenger seat capacity as a whole number.',
-                'passenger_capacity.min' => 'Enter a seat capacity of at least 1.',
+                'passenger_capacity.required' => 'SimBrief did not provide a seat capacity for this variant. Choose another variant.',
+                'passenger_capacity.integer' => 'The total seat capacity must be a whole number.',
+                'passenger_capacity.min' => 'The total seat capacity must be at least 1 seat.',
                 'passenger_capacity.max' => 'Seat capacity cannot be more than 1,000.',
             ], [
                 'passenger_capacity' => 'total seat capacity',
@@ -227,55 +223,6 @@ class FleetController extends Controller
             $data['cargo_capacity_lbs'] = null;
         }
 
-        $allowedCodes = AirframeClass::codesForType($type);
-        $submitted = $request->input('classes', []);
-        $submitted = is_array($submitted) ? $submitted : [];
-        $normalized = [];
-        $rules = [];
-        $messages = [];
-        $attributes = [];
-        $configured = 0;
-
-        foreach ($allowedCodes as $code) {
-            $row = $submitted[$code] ?? [];
-            $row = is_array($row) ? $row : [];
-            $price = trim((string) ($row['price'] ?? ''));
-            $normalized[$code] = $price;
-
-            if ($price === '') {
-                continue;
-            }
-
-            $configured++;
-            $classDef = AirframeClass::CODES[$code];
-            $rules["classes.{$code}.price"] = ['required', 'numeric', 'min:0.01', 'max:999999.99'];
-            $attributes["classes.{$code}.price"] = "{$classDef['name']} ({$code}) price";
-            $messages["classes.{$code}.price.required"] = "Enter a price for {$classDef['name']} ({$code}) or leave it blank.";
-            $messages["classes.{$code}.price.numeric"] = "Enter the {$classDef['name']} ({$code}) price as a number.";
-            $messages["classes.{$code}.price.min"] = "The {$classDef['name']} ({$code}) price must be at least 0.01.";
-            $messages["classes.{$code}.price.max"] = "The {$classDef['name']} ({$code}) price cannot be more than 999,999.99.";
-        }
-
-        if ($configured === 0) {
-            $message = $isCargo
-                ? "Set the Cargo (C) rate per {$weightLabel} for this cargo aircraft."
-                : 'Set at least one passenger class price: First (F), Business (J), Premium Economy (W) or Economy (Y).';
-
-            throw ValidationException::withMessages(['classes' => $message]);
-        }
-
-        if ($rules !== []) {
-            $request->validate($rules, $messages, $attributes);
-        }
-
-        $classRows = [];
-
-        foreach ($normalized as $code => $price) {
-            $classRows[$code] = $price === ''
-                ? null
-                : ['price' => number_format((float) $price, 2, '.', '')];
-        }
-
-        return [$data, $classRows];
+        return $data;
     }
 }

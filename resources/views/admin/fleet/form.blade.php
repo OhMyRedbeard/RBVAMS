@@ -8,39 +8,32 @@
         $selectedType = old('type', $airframe->type ?: \App\Models\AirframeType::TYPE_PASSENGER);
         $selectedUnit = old('weight_unit', $airframe->weight_unit ?: \App\Support\Weight::UNIT_LBS);
         $weightLabel = weight_unit_label($selectedUnit);
-        $isCargoSelected = $selectedType === \App\Models\AirframeType::TYPE_CARGO;
-        $classErrors = collect($errors->getMessages())->filter(fn ($messages, $key) => $key === 'classes' || str_starts_with($key, 'classes.'))->flatten();
         $passengerCapacityValue = old('passenger_capacity', $airframe->exists && ! $airframe->isCargo() ? $airframe->passenger_capacity : '');
         $cargoCapacityValue = old('cargo_capacity', $airframe->exists && $airframe->isCargo() ? weight_value($airframe->cargo_capacity_lbs, $selectedUnit) : '');
+        $passengerCapacityDisplay = $passengerCapacityValue !== '' && (int) $passengerCapacityValue > 0
+            ? number_format((int) $passengerCapacityValue).' seats'
+            : 'Not filled. Fetch from SimBrief.';
+        $cargoCapacityDisplay = $cargoCapacityValue !== '' && (int) $cargoCapacityValue > 0
+            ? number_format((int) $cargoCapacityValue).' '.$weightLabel
+            : 'Not filled. Fetch from SimBrief.';
     @endphp
 
     <div class="adm-page-head">
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> <a href="{{ route('admin.fleet.index') }}">Fleet</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> {{ $airframe->exists ? 'Edit' : 'Add' }}</p>
             <h2>{{ $airframe->exists ? 'Edit airframe type' : 'Add airframe type' }}</h2>
-            <p>{{ $airframe->exists ? 'Update this airframe type, its total capacity, weight unit and class prices. Existing PIREPs and bookings keep their saved aircraft name and fare details.' : 'Define the aircraft type, its total capacity, weight unit and standard class prices. Cargo aircraft have no passenger seats.' }}</p>
+            <p>{{ $airframe->exists ? 'Update this airframe type. Existing PIREPs and bookings keep their saved aircraft name and fare details.' : 'Choose the aircraft type and SimBrief variant. SimBrief fills the weight unit, role and total capacity. Standard class prices are filled automatically when you save.' }}</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-outline" href="{{ route('admin.fleet.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to fleet</a>
         </div>
     </div>
 
-    @if ($classErrors->isNotEmpty())
-        <div class="adm-alert adm-alert-danger" role="alert">
-            <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
-            <div>
-                @foreach ($classErrors as $message)
-                    <div>{{ $message }}</div>
-                @endforeach
-            </div>
-        </div>
-    @endif
-
     <div class="adm-card adm-form-narrow">
         <div class="adm-card-body pt-4">
             <div class="adm-decision-box mb-4">
                 <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                Enter an ICAO type code and use <strong>Fetch from SimBrief</strong> to pick the exact airframe variant. SimBrief gives the default weight unit and suggests a capacity. You can change the name, capacity and class prices before saving. Only the total capacity matters for the airframe.
+                Enter an ICAO type code and use <strong>Fetch from SimBrief</strong> to pick the exact airframe variant. SimBrief fills the weight unit, role and total capacity. Total capacity is shown read-only, and standard ticket prices are filled automatically when you save. Only range and cruise speed need review before saving. When SimBrief leaves cargo capacity empty, the app uses maximum zero fuel weight minus operating empty weight.
             </div>
 
             <form method="POST" action="{{ $airframe->exists ? route('admin.fleet.update', $airframe) : route('admin.fleet.store') }}" class="adm-form" novalidate id="fleet-form">
@@ -67,7 +60,7 @@
                             <div class="mt-2 d-none" id="simbrief-picker">
                                 <label class="form-label" for="simbrief-variant">SimBrief airframe variant</label>
                                 <select id="simbrief-variant" class="form-select"></select>
-                                <div class="form-text" id="simbrief-variant-help">Select a variant to fill the weight unit and suggested capacity.</div>
+                                <div class="form-text" id="simbrief-variant-help">Select a variant to fill the weight unit, role and total capacity.</div>
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -99,7 +92,7 @@
                                 @endforeach
                             </select>
                             @error('type') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            <div class="form-text">A cargo aircraft has no passenger seats.</div>
+                            <div class="form-text">SimBrief sets the role when you pick a variant.</div>
                         </div>
 
                         <div class="col-sm-4">
@@ -123,85 +116,28 @@
 
                 <div class="adm-fieldset">
                     <h3 class="adm-fieldset-title"><i class="bi bi-speedometer2" aria-hidden="true"></i> Total capacity</h3>
-                    <p class="adm-card-sub mb-3">Set one total capacity for the whole airframe. Class prices do not change the capacity.</p>
+                    <p class="adm-card-sub mb-3">Filled from SimBrief and shown read-only. The total capacity cannot be changed here. Standard ticket prices for the selected role are filled automatically when you save.</p>
 
-                    <div class="row g-3" id="passenger-capacity-section">
-                        <div class="col-md-6">
-                            <label class="form-label" for="passenger_capacity">Total passenger seats <span class="adm-required" aria-hidden="true">*</span></label>
-                            <div class="input-group">
-                                <input type="number" name="passenger_capacity" id="passenger_capacity" value="{{ $passengerCapacityValue }}" min="1" max="1000" step="1" class="form-control @error('passenger_capacity') is-invalid @enderror" placeholder="186">
-                                <span class="input-group-text">seats</span>
-                                @error('passenger_capacity') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    <div class="row g-3">
+                        <div class="col-md-6" id="passenger-capacity-section">
+                            <label class="form-label d-block">Total passenger seats</label>
+                            <div class="adm-decision-box">
+                                <i class="bi bi-people me-1" aria-hidden="true"></i>
+                                <span class="fw-semibold" id="passenger-capacity-display">{{ $passengerCapacityDisplay }}</span>
+                                <div class="adm-cell-sub mt-1">Taken from the SimBrief airframe variant.</div>
                             </div>
-                            <div class="form-text">All seats in the aircraft, across every passenger class.</div>
+                            <input type="hidden" name="passenger_capacity" id="passenger_capacity" value="{{ $passengerCapacityValue }}">
+                            @error('passenger_capacity') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
-                    </div>
-
-                    <div class="row g-3" id="cargo-capacity-section">
-                        <div class="col-md-6">
-                            <label class="form-label" for="cargo_capacity">Total cargo capacity <span class="adm-required" aria-hidden="true">*</span></label>
-                            <div class="input-group">
-                                <input type="number" name="cargo_capacity" id="cargo_capacity" value="{{ $cargoCapacityValue }}" min="1" step="1" data-max-lbs="{{ \App\Support\Weight::maxInput('lbs') }}" data-max-kg="{{ \App\Support\Weight::maxInput('kg') }}" class="form-control @error('cargo_capacity') is-invalid @enderror" placeholder="180000">
-                                <span class="input-group-text js-weight-label">{{ $weightLabel }}</span>
-                                @error('cargo_capacity') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <div class="col-md-6" id="cargo-capacity-section">
+                            <label class="form-label d-block">Total cargo capacity</label>
+                            <div class="adm-decision-box">
+                                <i class="bi bi-box-seam me-1" aria-hidden="true"></i>
+                                <span class="fw-semibold" id="cargo-capacity-display">{{ $cargoCapacityDisplay }}</span>
+                                <div class="adm-cell-sub mt-1">From SimBrief max cargo, or maximum zero fuel weight minus operating empty weight in <span class="js-weight-label">{{ $weightLabel }}</span>.</div>
                             </div>
-                            <div class="form-text">Total cargo capacity in the airframe weight unit. The app stores it in pounds and shows it in <span class="js-weight-label">{{ $weightLabel }}</span>.</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="adm-fieldset" id="passenger-classes">
-                    <h3 class="adm-fieldset-title"><i class="bi bi-people" aria-hidden="true"></i> Passenger class ticket prices</h3>
-                    <p class="adm-card-sub mb-3">Set the ticket price per seat for each class this airframe offers. Leave a class blank if the aircraft does not offer it. At least one passenger class is required.</p>
-
-                    @foreach (\App\Models\AirframeClass::PASSENGER_CODES as $code)
-                        @php
-                            $existing = $classes[$code] ?? null;
-                            $classDef = \App\Models\AirframeClass::CODES[$code];
-                            $priceValue = old("classes.{$code}.price", $existing ? number_format((float) $existing->price, 2, '.', '') : '');
-                        @endphp
-                        <div class="row g-2 align-items-end border rounded-3 p-3 mb-2 mx-0">
-                            <div class="col-sm-4 col-lg-4">
-                                <span class="adm-badge adm-badge-accent adm-mono">{{ $code }}</span>
-                                <strong class="ms-1">{{ $classDef['name'] }}</strong>
-                                <div class="form-text mt-1">{{ $code }} fare basis code &middot; per seat</div>
-                            </div>
-                            <div class="col-sm-8 col-lg-5">
-                                <label class="form-label small" for="class-{{ $code }}-price">{{ $classDef['name'] }} ticket price</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input type="number" name="classes[{{ $code }}][price]" id="class-{{ $code }}-price" value="{{ $priceValue }}" min="0.01" max="999999.99" step="0.01" class="form-control @error("classes.{$code}.price") is-invalid @enderror" placeholder="0.00">
-                                    <span class="input-group-text">per seat</span>
-                                    @error("classes.{$code}.price") <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
-                <div class="adm-fieldset" id="cargo-classes">
-                    <h3 class="adm-fieldset-title"><i class="bi bi-box-seam" aria-hidden="true"></i> Cargo class rate</h3>
-                    <p class="adm-card-sub mb-3">Cargo aircraft have no passenger seats. Set the C class rate per <span class="js-weight-label">{{ $weightLabel }}</span> using the airframe weight unit.</p>
-
-                    @php
-                        $cargoExisting = $classes['C'] ?? null;
-                        $cargoClassDef = \App\Models\AirframeClass::CODES['C'];
-                        $cargoPriceValue = old('classes.C.price', $cargoExisting ? number_format((float) $cargoExisting->price, 2, '.', '') : '');
-                    @endphp
-                    <div class="row g-2 align-items-end border rounded-3 p-3 mb-2 mx-0">
-                        <div class="col-sm-4 col-lg-4">
-                            <span class="adm-badge adm-badge-pending adm-mono">C</span>
-                            <strong class="ms-1">{{ $cargoClassDef['name'] }}</strong>
-                            <div class="form-text mt-1">C fare basis code &middot; per <span class="js-weight-label">{{ $weightLabel }}</span></div>
-                        </div>
-                        <div class="col-sm-8 col-lg-5">
-                            <label class="form-label small" for="class-C-price">Cargo rate</label>
-                            <div class="input-group">
-                                <span class="input-group-text">$</span>
-                                <input type="number" name="classes[C][price]" id="class-C-price" value="{{ $cargoPriceValue }}" min="0.01" max="999999.99" step="0.01" class="form-control @error('classes.C.price') is-invalid @enderror" placeholder="0.00">
-                                <span class="input-group-text">per <span class="js-weight-label">{{ $weightLabel }}</span></span>
-                                @error('classes.C.price') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
+                            <input type="hidden" name="cargo_capacity" id="cargo_capacity" value="{{ $cargoCapacityValue }}">
+                            @error('cargo_capacity') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
                     </div>
                 </div>
@@ -227,10 +163,10 @@
     const weightInput = document.getElementById('weight_unit');
     const passengerSection = document.getElementById('passenger-capacity-section');
     const cargoSection = document.getElementById('cargo-capacity-section');
-    const passengerClasses = document.getElementById('passenger-classes');
-    const cargoClasses = document.getElementById('cargo-classes');
     const passengerCapacity = document.getElementById('passenger_capacity');
     const cargoCapacity = document.getElementById('cargo_capacity');
+    const passengerDisplay = document.getElementById('passenger-capacity-display');
+    const cargoDisplay = document.getElementById('cargo-capacity-display');
     const icaoInput = document.getElementById('icao_code');
     const manufacturerInput = document.getElementById('manufacturer');
     const nameInput = document.getElementById('name');
@@ -247,6 +183,10 @@
         return weightInput.value === 'kg' ? 'kg' : 'lb';
     }
 
+    function formatNumber(value) {
+        return Number(value).toLocaleString('en-US');
+    }
+
     function setStatus(message, tone) {
         if (!statusBox) return;
         statusBox.textContent = message || '';
@@ -258,31 +198,32 @@
         document.querySelectorAll('.js-weight-label').forEach(function (node) {
             node.textContent = label;
         });
-        if (cargoCapacity) {
-            const max = weightInput.value === 'kg'
-                ? parseInt(cargoCapacity.dataset.maxKg || '907184', 10)
-                : parseInt(cargoCapacity.dataset.maxLbs || '2000000', 10);
-            cargoCapacity.max = String(max);
+    }
+
+    function syncCapacityDisplay() {
+        const cargo = typeSelect.value === 'cargo';
+        passengerSection.classList.toggle('d-none', cargo);
+        cargoSection.classList.toggle('d-none', !cargo);
+        passengerCapacity.disabled = cargo;
+        cargoCapacity.disabled = !cargo;
+
+        const pax = parseInt(passengerCapacity.value || '0', 10);
+        const cargoValue = parseInt(cargoCapacity.value || '0', 10);
+
+        if (passengerDisplay) {
+            passengerDisplay.textContent = pax > 0
+                ? formatNumber(pax) + ' seats'
+                : 'Not filled. Fetch from SimBrief.';
+        }
+        if (cargoDisplay) {
+            cargoDisplay.textContent = cargoValue > 0
+                ? formatNumber(cargoValue) + ' ' + weightLabel()
+                : 'Not filled. Fetch from SimBrief.';
         }
     }
 
-    function setDisabled(section, disabled) {
-        if (!section) return;
-        section.querySelectorAll('input, select').forEach(function (input) {
-            input.disabled = disabled;
-        });
-    }
-
     function syncType() {
-        const cargo = typeSelect.value === 'cargo';
-        passengerSection.classList.toggle('d-none', cargo);
-        passengerClasses.classList.toggle('d-none', cargo);
-        cargoSection.classList.toggle('d-none', !cargo);
-        cargoClasses.classList.toggle('d-none', !cargo);
-        setDisabled(passengerSection, cargo);
-        setDisabled(passengerClasses, cargo);
-        setDisabled(cargoSection, !cargo);
-        setDisabled(cargoClasses, !cargo);
+        syncCapacityDisplay();
     }
 
     function applyVariant(index) {
@@ -297,7 +238,12 @@
             nameInput.value = option.name;
         }
 
-        if (simbriefData.is_cargo) {
+        passengerCapacity.value = '';
+        cargoCapacity.value = '';
+
+        const isCargo = !!option.is_cargo;
+
+        if (isCargo) {
             typeSelect.value = 'cargo';
             weightInput.value = option.weight_unit === 'kg' ? 'kg' : 'lbs';
             if (option.max_cargo) {
@@ -314,15 +260,29 @@
         syncUnitLabels();
         syncType();
 
+        const hasCapacity = isCargo ? !!option.max_cargo : !!option.max_pax;
+        const capacityText = isCargo
+            ? (option.max_cargo ? formatNumber(option.max_cargo) + ' ' + option.weight_label + ' cargo' : 'not provided')
+            : (option.max_pax ? formatNumber(option.max_pax) + ' seats' : 'not provided');
+
         const details = [
             option.name,
             option.comments,
             option.engines,
             'Weight unit: ' + option.weight_label,
+            'Total capacity: ' + capacityText,
         ].filter(Boolean);
-        setStatus('Loaded from SimBrief: ' + details.join(' · ') + '. Check the fields and save.', 'ok');
-        if (variantHelp) {
-            variantHelp.textContent = 'Unit set to ' + option.weight_label + '. You can change the capacity and class prices before saving.';
+
+        if (hasCapacity) {
+            setStatus('Loaded from SimBrief: ' + details.join(' · ') + '. Standard ticket prices will be filled automatically on save. Check range and cruise speed, then save.', 'ok');
+            if (variantHelp) {
+                variantHelp.textContent = 'Weight unit and total capacity come from SimBrief. Standard ticket prices are filled automatically on save.';
+            }
+        } else {
+            setStatus('SimBrief did not provide a total capacity for this variant. Choose another variant.', 'error');
+            if (variantHelp) {
+                variantHelp.textContent = 'This variant has no total capacity in SimBrief. Choose another variant.';
+            }
         }
     }
 
@@ -379,8 +339,8 @@
 
                 picker.classList.remove('d-none');
                 setStatus(data.options.length
-                    ? 'SimBrief found ' + data.options.length + ' variant' + (data.options.length === 1 ? '' : 's') + ' for ' + data.icao + '. Choose one to set the weight unit and suggested capacity.'
-                    : 'SimBrief has no variants for ' + data.icao + '. Fill in the fields by hand.', data.options.length ? '' : 'error');
+                    ? 'SimBrief found ' + data.options.length + ' variant' + (data.options.length === 1 ? '' : 's') + ' for ' + data.icao + '. Choose one to fill the weight unit, role and total capacity.'
+                    : 'SimBrief has no variants for ' + data.icao + '. Try another ICAO type code.', data.options.length ? '' : 'error');
             })
             .catch(function (error) {
                 setStatus(error.message || 'Could not load SimBrief airframe data.', 'error');

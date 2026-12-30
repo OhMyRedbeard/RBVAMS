@@ -23,7 +23,7 @@ Sign in at `/admin` with the administrator account created by the installer. An 
 - **View As User** — every admin page has a **View As User** button in the top bar. It opens the crew center as a regular user: the Admin link, admin pages and pilot-only tools are hidden, and a preview bar at the top returns you to admin. Opening any admin page ends the preview.
 - **Pilots** — view every account, create and edit pilot accounts, activate or deactivate them, copy or regenerate their WingACARS API key, and remove pilot accounts while keeping their PIREP and booking history. Accounts with admin access show an **Administrator** badge; remove their admin access under **Administrators** instead of deleting them. You cannot deactivate or delete your own account.
 - **PIREPs** — review manual and WingACARS reports. Each new city pair becomes a unique schedule once. Approval saves the PIREP's fare class snapshot (class code, name, price and unit) and flight type. The review page previews the fare class and payload, and shows ACARS details, route, fuel and landing data.
-- **Fleet and airports** — airframe types only. Each airframe is **Passenger** (one total seat capacity, no cargo) or **Cargo** (one total cargo capacity, no passenger seats), with a range and a cruise speed. Each airframe records its own weight unit (lbs or kg) and total capacity, and the fleet form can fill them from SimBrief: enter an ICAO type code, click **Fetch from SimBrief**, and choose one of the variants SimBrief lists (for example the A20N developer subtypes). The chosen variant's `airframe_options` set the weight unit, suggested seat or cargo capacity, manufacturer and name. Weight is stored in pounds and shown in the airframe's own unit. Each airframe also sets its own class prices: F (First), J (Business), W (Premium Economy) and Y (Economy) per seat, or C (Cargo) per the airframe weight unit. Airports can store latitude and longitude for the WingACARS departure check; add coordinates to the airports your pilots use (the built-in airport list starts without them, and WingACARS skips the proximity check when they are blank).
+- **Fleet and airports** — airframe types only. Each airframe is **Passenger** (one total seat capacity, no cargo) or **Cargo** (one total cargo capacity, no passenger seats), with a range and a cruise speed. Each airframe records its own weight unit (lbs or kg) and total capacity, filled from SimBrief: enter an ICAO type code, click **Fetch from SimBrief**, and choose one of the variants SimBrief lists (for example the A20N developer subtypes). The chosen variant's `airframe_options` set the weight unit, seat or cargo capacity, manufacturer and name. Cargo capacity uses `maxcargo`, or maximum zero fuel weight minus operating empty weight when SimBrief leaves `maxcargo` empty. The fleet form shows total capacity read-only and fills standard class prices automatically on save: passenger fares scale with the SimBrief seat count for F (First), J (Business), W (Premium Economy) and Y (Economy) per seat, and cargo uses a standard C (Cargo) rate per the airframe weight unit, converted from the same per-pound rate. Weight is stored in pounds and shown in the airframe's own unit. Airports can store latitude and longitude for the WingACARS departure check; add coordinates to the airports your pilots use (the built-in airport list starts without them, and WingACARS skips the proximity check when they are blank).
 - **Schedules** — generated from approved PIREPs. Each schedule sells either passenger seats or cargo space. Fare classes and prices belong to the airframe types in **Fleet**, not to individual schedules. New schedules get a default base fare for the legacy schedule-fare fallback.
 - **Bookings** — view each pilot's bookings with the chosen fare class and type, and see whether the booking is an open WingACARS bid or has been flown.
 - **Livery downloads** — links to livery files for each aircraft type.
@@ -35,7 +35,7 @@ Sign in at `/admin` with the administrator account created by the installer. An 
 
 Paste a SimBrief API key under **Admin → Settings → SimBrief integration**. The key is stored server-side, never shown again after saving, and can be kept or cleared later. While a key is saved, a pilot's booking confirmation shows SimBrief controls pre-filled with the route, aircraft type, flight number, weight unit and passenger or cargo load. SimBrief runs in a popup with the pilot's own SimBrief session; the platform then fetches the OFP briefing reference and stores the link on the booking. Without a key, booking confirmations look the same but do not offer a flight plan.
 
-Fleet airframe lookup uses SimBrief's public airframe list at `https://www.simbrief.com/api/inputs.airframes.json`, cached on the server for 12 hours. Enter an ICAO type code on the add or edit airframe form and click **Fetch from SimBrief**. Pick a variant from the dropdown; the form reads `airframe_options` (name, engines, weight unit from `wgtunits`, `maxpax`, `maxcargo`) and records the weight unit on the airframe. The lookup works with or without a saved API key. If SimBrief cannot be reached, fill in the form by hand as a fallback.
+Fleet airframe lookup uses SimBrief's public airframe list at `https://www.simbrief.com/api/inputs.airframes.json`, cached on the server for 12 hours. Enter an ICAO type code on the add or edit airframe form and click **Fetch from SimBrief**. Pick a variant from the dropdown; the form reads `airframe_options` (name, engines, weight unit from `wgtunits`, `maxpax`, `maxcargo`, and `mzfw`/`oew` for missing cargo capacity) and records the weight unit and total capacity on the airframe. Total capacity is display-only, and standard class ticket prices are filled automatically when the airframe is saved (SimBrief has no ticket price fields). Mixed variants with no seats and a payload, such as a converted freighter, are treated as cargo. Range and cruise speed are still entered on the form. The lookup works with or without a saved API key.
 
 ## Modules
 
@@ -75,7 +75,7 @@ See [themes/README.md](themes/README.md) for template and CSS details.
 
 ### Without terminal access
 
-Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.3.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
+Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v1.3.1.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
 
 1. Upload and extract the archive on your server, then point your site's document root at the `public/` folder (for example, set the domain or subdomain document root to `/path/to/rbvams/public`). If your host does not let you change the document root, create a subdomain for RBVAMS and point it at `public/`, or ask your hosting support. The included `public/.htaccess` handles clean URLs on Apache and LiteSpeed. On Nginx, set the site root to `public/` and send requests to `index.php`.
 2. Create an empty MySQL database and database user in your hosting control panel (for example with phpMyAdmin). Add the user to the database, then note the exact database name, username, password, host and port shown there. Shared hosts often add an account prefix to database names and usernames. The installer does not create the database; it creates its tables inside the database you made.
@@ -129,7 +129,7 @@ Replace the files with the new release archive, keeping your `.env` file and `st
 php artisan migrate --force
 ```
 
-The v1.3.0 migrations add a per-airframe `weight_unit`, move the old airline weight unit to existing airframes, drop per-class capacities, and remove the `finance_entries` table, the old currency and airline weight-unit settings, and all finance pages and routes. Existing PIREPs and bookings keep their fare snapshots and aircraft names. After upgrading, open **Fleet** and use **Fetch from SimBrief** on each airframe to confirm its weight unit and total capacity. Earlier migrations unify administrator and pilot accounts (v1.2.0), add Destination of the Month (v1.1.0) and add the airframe classes schema. A fresh install with the browser installer runs all migrations automatically.
+The v1.3.0 migrations add a per-airframe `weight_unit`, move the old airline weight unit to existing airframes, drop per-class capacities, and remove the `finance_entries` table, the old currency and airline weight-unit settings, and all finance pages and routes. Existing PIREPs and bookings keep their fare snapshots and aircraft names. After upgrading, open **Fleet** and use **Fetch from SimBrief** on each airframe to confirm its weight unit and total capacity. Earlier migrations unify administrator and pilot accounts (v1.2.0), add Destination of the Month (v1.1.0) and add the airframe classes schema. The v1.3.1 release has no new migrations: it removes fleet price and capacity inputs, fills standard class prices automatically on new airframes, and fixes cargo capacity for cargo and freighter variants. A fresh install with the browser installer runs all migrations automatically.
 
 ## Releases
 
@@ -145,11 +145,11 @@ The archive contains a `VERSION` file with the release tag.
 Maintainers publish a release by pushing a version tag:
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
-The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.3.0.zip` and its checksum, and creates a GitHub Release with both files attached.
+The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v1.3.1.zip` and its checksum, and creates a GitHub Release with both files attached.
 
 To build an archive on your machine, run:
 
@@ -157,7 +157,7 @@ To build an archive on your machine, run:
 composer install --no-dev --optimize-autoloader
 npm ci
 npm run build
-./scripts/build-release.sh v1.3.0
+./scripts/build-release.sh v1.3.1
 ```
 
 The zip and checksum are written to `dist/`. Build local releases from a clean, tagged commit. Run `composer install` again when you want the test and development packages back.
@@ -177,7 +177,7 @@ The Vite dev server is optional; after `npm run build` the compiled assets in `p
 php artisan test
 ```
 
-The test suite uses an in-memory SQLite database (see `phpunit.xml`). It currently has 84 tests with 1,934 assertions covering browser installer preparation and requirements, unified admin and pilot accounts, self-registration (with rate limiting), admin-only access control and the View As User preview, pilot accounts and sign-in (including throttling and deactivated sessions), the WingACARS API flow and error shape, total airframe capacity, per-airframe weight units, class prices, SimBrief variant lookup from `inputs.airframes.json`, bookings with passenger classes and cargo rates, deleted-fare snapshots, manual PIREPs, SimBrief dispatch and callback handling, the removal of finance features and global unit settings, appearance editing and uploads (including light-header contrast tokens), the public pages, built-in module toggles, the custom module lifecycle and each pilot module used by signed-in pilots, including Destination of the Month management, monthly landings and calendar-year awards.
+The test suite uses an in-memory SQLite database (see `phpunit.xml`). It currently has 85 tests with 1,998 assertions covering browser installer preparation and requirements, unified admin and pilot accounts, self-registration (with rate limiting), admin-only access control and the View As User preview, pilot accounts and sign-in (including throttling and deactivated sessions), the WingACARS API flow and error shape, total airframe capacity, per-airframe weight units, class prices, SimBrief variant lookup from `inputs.airframes.json`, bookings with passenger classes and cargo rates, deleted-fare snapshots, manual PIREPs, SimBrief dispatch and callback handling, the removal of finance features and global unit settings, appearance editing and uploads (including light-header contrast tokens), the public pages, built-in module toggles, the custom module lifecycle and each pilot module used by signed-in pilots, including Destination of the Month management, monthly landings and calendar-year awards.
 
 ## Project layout
 

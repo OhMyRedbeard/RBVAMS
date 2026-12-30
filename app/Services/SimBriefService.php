@@ -107,7 +107,7 @@ class SimBriefService
      * @param  array<string, mixed>  $airframe
      * @return array<string, mixed>
      */
-    private function formatVariant(array $options, array $airframe, int $index, string $topName, bool $isCargo): array
+    private function formatVariant(array $options, array $airframe, int $index, string $topName, bool $topLevelCargo): array
     {
         $weightUnit = strtoupper(trim((string) ($options['wgtunits'] ?? 'LBS'))) === 'KGS'
             ? Weight::UNIT_KG
@@ -115,6 +115,26 @@ class SimBriefService
         $maxPax = (int) ($options['maxpax'] ?? $airframe['airframe_passengers'] ?? 0);
         $maxCargoRaw = $options['maxcargo'] ?? null;
         $maxCargo = is_numeric($maxCargoRaw) && (int) $maxCargoRaw > 0 ? (int) $maxCargoRaw : null;
+
+        // Many cargo variants leave maxcargo empty. Derive a payload from the
+        // SimBrief maximum zero fuel weight and operating empty weight instead.
+        if ($maxCargo === null) {
+            $mzfw = is_numeric($options['mzfw'] ?? null) ? (float) $options['mzfw'] : null;
+            $oew = is_numeric($options['oew'] ?? null) ? (float) $options['oew'] : null;
+
+            if ($mzfw !== null && $oew !== null) {
+                $payload = (int) round($mzfw - $oew);
+                $maxCargo = $payload > 0 ? $payload : null;
+            }
+        }
+
+        // Some freighter, preighter and quick-change variants sit under a
+        // passenger ICAO type. Treat a variant with no seats and a payload as cargo.
+        $isCargo = $topLevelCargo || ($maxPax <= 0 && $maxCargo !== null);
+
+        if ($maxCargo !== null && $isCargo) {
+            $maxCargo = min($maxCargo, Weight::maxInput($weightUnit));
+        }
 
         return [
             'index' => $index,
@@ -125,6 +145,7 @@ class SimBriefService
             'registration' => trim((string) ($airframe['airframe_registration'] ?? $options['reg'] ?? '')),
             'weight_unit' => $weightUnit,
             'weight_label' => Weight::label($weightUnit),
+            'is_cargo' => $isCargo,
             'max_pax' => (! $isCargo && $maxPax > 0) ? $maxPax : null,
             'max_cargo' => $isCargo ? $maxCargo : null,
         ];

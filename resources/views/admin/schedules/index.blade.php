@@ -23,7 +23,7 @@
     <div class="adm-alert adm-alert-warning">
         <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
         <div>
-            Schedules do not set prices. Each airframe type sets its own total capacity, weight unit and classes in <strong>Fleet</strong>: F, J, W and Y are priced per seat, and C is priced per the airframe's kg or lb. The public board shows the cheapest class in the fleet for the schedule type. Changing class prices only applies to PIREPs approved from then on.
+            Schedules do not set prices. Each airframe type has its own total capacity, weight unit and standard classes in <strong>Fleet</strong>: total capacity comes from SimBrief, and standard prices are filled automatically when the airframe is added. F, J, W and Y are priced per seat, and C is priced per the airframe's kg or lb. The public board shows the cheapest class in the fleet for the schedule type.
         </div>
     </div>
 

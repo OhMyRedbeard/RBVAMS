@@ -89,9 +89,24 @@ class AdminFaresTest extends TestCase
         $this->assertSame('cargo', $schedule->fresh()->flight_type);
     }
 
-    public function test_admin_can_add_edit_and_validate_airframe_with_total_capacity_and_class_prices(): void
+    public function test_admin_can_add_and_update_passenger_airframe_with_read_only_capacity_and_auto_prices(): void
     {
         $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.fleet.create'))
+            ->assertOk()
+            ->assertSee('Fetch from SimBrief')
+            ->assertSee('simbrief-variant', false)
+            ->assertSee('type="hidden" name="weight_unit"', false)
+            ->assertSee('type="hidden" name="passenger_capacity"', false)
+            ->assertSee('type="hidden" name="cargo_capacity"', false)
+            ->assertSee('passenger-capacity-display', false)
+            ->assertSee('cargo-capacity-display', false)
+            ->assertDontSee('type="number" name="passenger_capacity"', false)
+            ->assertDontSee('type="number" name="cargo_capacity"', false)
+            ->assertDontSee('classes[Y][price]', false)
+            ->assertDontSee('class-Y-price', false)
+            ->assertDontSee('Passenger class ticket prices');
 
         $this->actingAs($admin)
             ->post(route('admin.fleet.store'), [
@@ -103,13 +118,6 @@ class AdminFaresTest extends TestCase
                 'passenger_capacity' => 186,
                 'range_nm' => 3300,
                 'cruise_speed_kts' => 450,
-                'classes' => [
-                    'F' => ['price' => ''],
-                    'J' => ['price' => '180.00'],
-                    'W' => ['price' => '95.00'],
-                    'Y' => ['price' => '65.00'],
-                    'C' => ['price' => '1.00'],
-                ],
             ])
             ->assertRedirect(route('admin.fleet.index'))
             ->assertSessionHas('success');
@@ -119,36 +127,38 @@ class AdminFaresTest extends TestCase
         $this->assertSame('kg', $airframe->weight_unit);
         $this->assertSame(186, (int) $airframe->passenger_capacity);
         $this->assertNull($airframe->cargo_capacity_lbs);
-        $this->assertSame(['J', 'W', 'Y'], $airframe->classes()->orderBy('sort_order')->pluck('code')->all());
-        $this->assertSame('180.00', (string) $airframe->classes()->where('code', 'J')->value('price'));
         $this->assertFalse(Schema::hasColumn('airframe_classes', 'capacity'));
-        $this->assertDatabaseMissing('airframe_classes', [
-            'airframe_type_id' => $airframe->id,
-            'code' => 'C',
-        ]);
-        $this->assertDatabaseMissing('airframe_classes', [
-            'airframe_type_id' => $airframe->id,
-            'code' => 'F',
-        ]);
+
+        $expectedPrices = ['F' => '292.95', 'J' => '182.28', 'W' => '91.14', 'Y' => '65.10'];
+        $this->assertSame(array_keys($expectedPrices), $airframe->classes()->pluck('code')->all());
+        foreach ($expectedPrices as $code => $price) {
+            $this->assertSame($price, (string) $airframe->classes()->where('code', $code)->value('price'));
+        }
+        $this->assertDatabaseMissing('airframe_classes', ['airframe_type_id' => $airframe->id, 'code' => 'C']);
 
         $this->actingAs($admin)->get(route('admin.fleet.index'))
             ->assertOk()
             ->assertSee('A320neo')
             ->assertSeeText('Weight unit: kg')
             ->assertSee('186 seats')
-            ->assertSee('$65.00 per seat')
+            ->assertSee('$65.10')
+            ->assertSee('$182.28')
             ->assertDontSee('per class');
 
         $this->actingAs($admin)->get(route('admin.fleet.edit', $airframe))
             ->assertOk()
             ->assertSee('A320neo')
             ->assertSee('Airbus')
-            ->assertSee('65.00')
+            ->assertSee('186 seats')
+            ->assertSee('type="hidden" name="passenger_capacity" id="passenger_capacity" value="186"', false)
             ->assertSee('Fetch from SimBrief')
             ->assertSee('type="hidden" name="weight_unit"', false)
-            ->assertDontSee('classes[Y][capacity]', false);
+            ->assertDontSee('type="number" name="passenger_capacity"', false)
+            ->assertDontSee('classes[Y][price]', false)
+            ->assertDontSee('class-Y-price', false);
 
         // Updating without weight_unit keeps the airframe's recorded SimBrief unit.
+        // Existing class prices stay when an airframe is edited.
         $this->actingAs($admin)
             ->put(route('admin.fleet.update', $airframe), [
                 'icao_code' => 'A320',
@@ -158,12 +168,6 @@ class AdminFaresTest extends TestCase
                 'passenger_capacity' => 190,
                 'range_nm' => 3300,
                 'cruise_speed_kts' => 450,
-                'classes' => [
-                    'F' => ['price' => '320.00'],
-                    'J' => ['price' => ''],
-                    'W' => ['price' => '99.00'],
-                    'Y' => ['price' => '70.00'],
-                ],
             ])
             ->assertRedirect(route('admin.fleet.index'))
             ->assertSessionHas('success');
@@ -171,14 +175,16 @@ class AdminFaresTest extends TestCase
         $airframe->refresh();
         $this->assertSame('kg', $airframe->weight_unit);
         $this->assertSame(190, (int) $airframe->passenger_capacity);
-        $this->assertSame('F', $airframe->classes()->orderBy('sort_order')->first()->code);
-        $this->assertDatabaseMissing('airframe_classes', [
-            'airframe_type_id' => $airframe->id,
-            'code' => 'J',
-        ]);
-        $this->assertSame('320.00', (string) $airframe->classes()->where('code', 'F')->value('price'));
-        $this->assertSame('99.00', (string) $airframe->classes()->where('code', 'W')->value('price'));
-        $this->assertSame('70.00', (string) $airframe->classes()->where('code', 'Y')->value('price'));
+        $this->assertSame(array_keys($expectedPrices), $airframe->classes()->pluck('code')->all());
+        foreach ($expectedPrices as $code => $price) {
+            $this->assertSame($price, (string) $airframe->classes()->where('code', $code)->value('price'));
+        }
+
+        // A larger SimBrief seat count gives a higher standard Economy price.
+        $this->assertGreaterThan(
+            (float) AirframeClass::standardPrices('passenger', 186)['Y'],
+            (float) AirframeClass::standardPrices('passenger', 471)['Y']
+        );
 
         $validBase = [
             'manufacturer' => 'Airbus',
@@ -189,64 +195,16 @@ class AdminFaresTest extends TestCase
             'cruise_speed_kts' => 450,
         ];
 
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $validBase + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => [
-                'F' => ['price' => ''],
-                'J' => ['price' => ''],
-                'W' => ['price' => ''],
-                'Y' => ['price' => ''],
-            ],
-        ])->assertSessionHasErrors('classes');
-        $this->assertDatabaseMissing('airframe_types', ['icao_code' => 'A321']);
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $validBase + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => ['F' => ['price' => '']],
-        ])->assertSessionHasErrors('classes');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $validBase + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => ['Y' => ['price' => '0']],
-        ])->assertSessionHasErrors('classes.Y.price');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['passenger_capacity' => '']) + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => ['Y' => ['price' => '60.00']],
-        ])->assertSessionHasErrors('passenger_capacity');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['passenger_capacity' => 1001]) + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => ['Y' => ['price' => '60.00']],
-        ])->assertSessionHasErrors('passenger_capacity');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $validBase + [
-            'icao_code' => 'A320',
-            'name' => 'A320neo',
-            'classes' => ['Y' => ['price' => '60.00']],
-        ])->assertSessionHasErrors('icao_code');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['weight_unit' => 'stone']) + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => ['Y' => ['price' => '60.00']],
-        ])->assertSessionHasErrors('weight_unit');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['type' => 'helicopter']) + [
-            'icao_code' => 'A321',
-            'name' => 'A321neo',
-            'classes' => ['Y' => ['price' => '60.00']],
-        ])->assertSessionHasErrors('type');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['passenger_capacity' => '']) + ['icao_code' => 'A321', 'name' => 'A321neo'])->assertSessionHasErrors('passenger_capacity');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['passenger_capacity' => 1001]) + ['icao_code' => 'A321', 'name' => 'A321neo'])->assertSessionHasErrors('passenger_capacity');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), $validBase + ['icao_code' => 'A320', 'name' => 'A320neo'])->assertSessionHasErrors('icao_code');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['weight_unit' => 'stone']) + ['icao_code' => 'A321', 'name' => 'A321neo'])->assertSessionHasErrors('weight_unit');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($validBase, ['type' => 'helicopter']) + ['icao_code' => 'A321', 'name' => 'A321neo'])->assertSessionHasErrors('type');
 
         $this->assertSame(1, AirframeType::query()->count());
     }
 
-    public function test_admin_fleet_cargo_aircraft_uses_kg_unit_stores_pounds_and_has_no_seats(): void
+    public function test_admin_fleet_cargo_aircraft_uses_kg_unit_and_fills_the_cargo_rate_automatically(): void
     {
         $admin = $this->admin();
 
@@ -260,10 +218,6 @@ class AdminFaresTest extends TestCase
                 'cargo_capacity' => 180000,
                 'range_nm' => 9000,
                 'cruise_speed_kts' => 490,
-                'classes' => [
-                    'C' => ['price' => '2.50'],
-                    'Y' => ['price' => '50.00'],
-                ],
             ])
             ->assertRedirect(route('admin.fleet.index'))
             ->assertSessionHas('success');
@@ -275,16 +229,25 @@ class AdminFaresTest extends TestCase
         $this->assertSame(Weight::toLbs(180000, 'kg'), (int) $cargo->cargo_capacity_lbs);
         $this->assertSame('180,000 kg', $cargo->capacityLabel());
         $this->assertSame(['C'], $cargo->classes()->pluck('code')->all());
-        $this->assertSame('2.50', (string) $cargo->classes()->where('code', 'C')->value('price'));
+        $this->assertSame('5.51', (string) $cargo->classes()->where('code', 'C')->value('price'));
         $this->assertSame('per kg', $cargo->classes()->first()->unitLabel());
+        $this->assertSame('2.50', AirframeClass::standardPrices('cargo', 0, 'lbs')['C']);
+        $this->assertSame('5.51', AirframeClass::standardPrices('cargo', 0, 'kg')['C']);
 
         $this->actingAs($admin)->get(route('admin.fleet.index'))
             ->assertOk()
             ->assertSee('777F')
             ->assertSee('Cargo')
-            ->assertSee('$2.50')
+            ->assertSee('$5.51')
             ->assertSee('per kg')
             ->assertSee('180,000 kg');
+
+        $this->actingAs($admin)->get(route('admin.fleet.edit', $cargo))
+            ->assertOk()
+            ->assertSee('180,000 kg')
+            ->assertSee('type="hidden" name="cargo_capacity" id="cargo_capacity" value="180000"', false)
+            ->assertDontSee('type="number" name="cargo_capacity"', false)
+            ->assertDontSee('class-C-price', false);
 
         $cargoBase = [
             'manufacturer' => 'Boeing',
@@ -294,50 +257,15 @@ class AdminFaresTest extends TestCase
             'cruise_speed_kts' => 490,
         ];
 
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $cargoBase + [
-            'icao_code' => 'B744',
-            'name' => '747-400F',
-            'cargo_capacity' => 110000,
-            'classes' => ['C' => ['price' => '']],
-        ])->assertSessionHasErrors('classes');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $cargoBase + [
-            'icao_code' => 'B744',
-            'name' => '747-400F',
-            'classes' => ['C' => ['price' => '2.50']],
-        ])->assertSessionHasErrors('cargo_capacity');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $cargoBase + [
-            'icao_code' => 'B744',
-            'name' => '747-400F',
-            'cargo_capacity' => 0,
-            'classes' => ['C' => ['price' => '2.50']],
-        ])->assertSessionHasErrors('cargo_capacity');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($cargoBase, ['weight_unit' => 'lbs']) + [
-            'icao_code' => 'B744',
-            'name' => '747-400F',
-            'cargo_capacity' => 2000001,
-            'classes' => ['C' => ['price' => '2.50']],
-        ])->assertSessionHasErrors('cargo_capacity');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($cargoBase, ['weight_unit' => 'kg']) + [
-            'icao_code' => 'B744',
-            'name' => '747-400F',
-            'cargo_capacity' => 907185,
-            'classes' => ['C' => ['price' => '2.50']],
-        ])->assertSessionHasErrors('cargo_capacity');
-
-        $this->actingAs($admin)->post(route('admin.fleet.store'), $cargoBase + [
-            'icao_code' => 'B744',
-            'name' => '747-400F',
-            'cargo_capacity' => 110000,
-            'classes' => ['Y' => ['price' => '70.00']],
-        ])->assertSessionHasErrors('classes');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), $cargoBase + ['icao_code' => 'B744', 'name' => '747-400F'])->assertSessionHasErrors('cargo_capacity');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), $cargoBase + ['icao_code' => 'B744', 'name' => '747-400F', 'cargo_capacity' => 0])->assertSessionHasErrors('cargo_capacity');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($cargoBase, ['weight_unit' => 'lbs']) + ['icao_code' => 'B744', 'name' => '747-400F', 'cargo_capacity' => 2000001])->assertSessionHasErrors('cargo_capacity');
+        $this->actingAs($admin)->post(route('admin.fleet.store'), array_merge($cargoBase, ['weight_unit' => 'kg']) + ['icao_code' => 'B744', 'name' => '747-400F', 'cargo_capacity' => 907185])->assertSessionHasErrors('cargo_capacity');
 
         $this->assertDatabaseMissing('airframe_types', ['icao_code' => 'B744']);
 
-        // Switching an existing cargo airframe to passenger removes the cargo class and total cargo capacity.
+        // Switching an existing cargo airframe to passenger replaces C with the
+        // standard passenger classes and removes the total cargo capacity.
         $this->actingAs($admin)
             ->put(route('admin.fleet.update', $cargo), [
                 'icao_code' => 'B77F',
@@ -348,7 +276,6 @@ class AdminFaresTest extends TestCase
                 'passenger_capacity' => 150,
                 'range_nm' => 9000,
                 'cruise_speed_kts' => 490,
-                'classes' => ['Y' => ['price' => '60.00']],
             ])
             ->assertRedirect(route('admin.fleet.index'))
             ->assertSessionHas('success');
@@ -358,7 +285,12 @@ class AdminFaresTest extends TestCase
         $this->assertSame('kg', $cargo->weight_unit);
         $this->assertSame(150, (int) $cargo->passenger_capacity);
         $this->assertNull($cargo->cargo_capacity_lbs);
-        $this->assertSame(['Y'], $cargo->classes()->pluck('code')->all());
+        $this->assertSame(['F', 'J', 'W', 'Y'], $cargo->classes()->pluck('code')->all());
+        $this->assertSame('236.25', (string) $cargo->classes()->where('code', 'F')->value('price'));
+        $this->assertSame('147.00', (string) $cargo->classes()->where('code', 'J')->value('price'));
+        $this->assertSame('73.50', (string) $cargo->classes()->where('code', 'W')->value('price'));
+        $this->assertSame('52.50', (string) $cargo->classes()->where('code', 'Y')->value('price'));
+        $this->assertDatabaseMissing('airframe_classes', ['airframe_type_id' => $cargo->id, 'code' => 'C']);
     }
 
     public function test_cargo_pirep_preview_and_bookings_index_show_total_capacity_and_no_money_totals(): void
@@ -576,8 +508,13 @@ class AdminFaresTest extends TestCase
             ->assertOk()
             ->assertSee('Fetch from SimBrief')
             ->assertSee('type="hidden" name="weight_unit"', false)
+            ->assertSee('type="hidden" name="passenger_capacity"', false)
+            ->assertSee('type="hidden" name="cargo_capacity"', false)
+            ->assertDontSee('type="number" name="passenger_capacity"', false)
+            ->assertDontSee('type="number" name="cargo_capacity"', false)
             ->assertDontSee('<select name="weight_unit"', false)
-            ->assertDontSee('classes[Y][capacity]', false);
+            ->assertDontSee('classes[Y][price]', false)
+            ->assertDontSee('class-Y-price', false);
 
         $this->actingAs($admin)->get(route('admin.dashboard'))
             ->assertOk()
