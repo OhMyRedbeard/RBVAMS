@@ -230,7 +230,7 @@
                                     </div>
                                     <div class="adm-preview-card">
                                         <strong>Airframe fleet</strong>
-                                        <span>Capacity, units &amp; class prices</span>
+                                        <span>SimBrief variants &amp; weight units</span>
                                     </div>
                                 </div>
                             </div>

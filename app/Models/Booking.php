@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Support\Weight;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,17 +12,13 @@ use Illuminate\Support\Str;
     'reference',
     'flight_number',
     'schedule_id',
+    'departure_airport_id',
+    'arrival_airport_id',
+    'distance_nm',
     'airframe_type_id',
     'airframe_name',
     'pilot_id',
-    'schedule_fare_id',
-    'airframe_class_id',
-    'fare_code',
-    'fare_name',
-    'fare_price',
-    'fare_type',
-    'fare_unit',
-    'class_capacity',
+    'flight_type',
     'pirep_id',
     'simbrief_id',
     'simbrief_url',
@@ -32,7 +27,7 @@ use Illuminate\Support\Str;
 class Booking extends Model
 {
     protected $attributes = [
-        'fare_type' => 'passenger',
+        'flight_type' => 'passenger',
     ];
 
     /**
@@ -41,8 +36,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'fare_price' => 'decimal:2',
-            'class_capacity' => 'integer',
+            'distance_nm' => 'integer',
             'simbrief_generated_at' => 'datetime',
         ];
     }
@@ -61,12 +55,32 @@ class Booking extends Model
             if (empty($booking->airframe_name) && $booking->airframe_type_id !== null) {
                 $booking->airframe_name = AirframeType::query()->find($booking->airframe_type_id)?->full_name ?? 'Unknown aircraft';
             }
+
+            if ($booking->schedule_id !== null) {
+                $schedule = Schedule::query()->find($booking->schedule_id);
+
+                if ($schedule !== null) {
+                    $booking->departure_airport_id ??= $schedule->departure_airport_id;
+                    $booking->arrival_airport_id ??= $schedule->arrival_airport_id;
+                    $booking->distance_nm ??= $schedule->distance_nm;
+                }
+            }
         });
     }
 
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(Schedule::class);
+    }
+
+    public function departureAirport(): BelongsTo
+    {
+        return $this->belongsTo(Airport::class, 'departure_airport_id');
+    }
+
+    public function arrivalAirport(): BelongsTo
+    {
+        return $this->belongsTo(Airport::class, 'arrival_airport_id');
     }
 
     public function airframeType(): BelongsTo
@@ -77,16 +91,6 @@ class Booking extends Model
     public function pilot(): BelongsTo
     {
         return $this->belongsTo(Pilot::class);
-    }
-
-    public function scheduleFare(): BelongsTo
-    {
-        return $this->belongsTo(ScheduleFare::class);
-    }
-
-    public function airframeClass(): BelongsTo
-    {
-        return $this->belongsTo(AirframeClass::class);
     }
 
     public function pirep(): BelongsTo
@@ -104,41 +108,25 @@ class Booking extends Model
         return $this->pirep_id !== null;
     }
 
+    public function numericFlightNumber(): string
+    {
+        if (preg_match('/(\d+)$/', (string) $this->flight_number, $matches)) {
+            return $matches[1];
+        }
+
+        return (string) (100 + (int) $this->id);
+    }
+
+    public function estimatedFlightTimeMinutes(?AirframeType $airframe = null): int
+    {
+        $speed = (int) ($airframe?->cruise_speed_kts ?: $this->airframeType?->cruise_speed_kts ?: 450);
+
+        return max(1, (int) round(((int) $this->distance_nm) / max(50, $speed) * 60));
+    }
+
     public function isCargo(): bool
     {
-        return ($this->fare_type ?: $this->schedule?->flight_type) === Schedule::TYPE_CARGO;
-    }
-
-    public function fareUnitLabel(): string
-    {
-        if ($this->fare_unit) {
-            return fare_unit_label($this->fare_unit);
-        }
-
-        return ($this->fare_type ?: Schedule::TYPE_PASSENGER) === Schedule::TYPE_CARGO ? 'per 100 lb' : 'per seat';
-    }
-
-    /**
-     * Weight unit for displaying this booking's class capacity.
-     */
-    public function capacityWeightUnit(): string
-    {
-        if (in_array($this->fare_unit, ['kg', 'lbs'], true)) {
-            return $this->fare_unit;
-        }
-
-        if ($this->fare_unit === '100lbs') {
-            return Weight::UNIT_LBS;
-        }
-
-        return $this->airframeType?->weightUnit() ?? Weight::UNIT_LBS;
-    }
-
-    public function classLabel(): string
-    {
-        $code = $this->fare_code ?: $this->airframeClass?->code;
-
-        return ($code ? $code.' · ' : '').($this->fare_name ?: 'Standard fare');
+        return ($this->flight_type ?: Schedule::TYPE_PASSENGER) === Schedule::TYPE_CARGO;
     }
 
     public function simbriefStaticId(): string

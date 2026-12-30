@@ -10,6 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Older releases linked the finance ledger to the users table. Drop
+        // that legacy table before users are removed on direct upgrades.
+        Schema::dropIfExists('finance_entries');
+
         Schema::table('pilots', function (Blueprint $table) {
             $table->boolean('is_admin')->default(false)->after('is_active')->index();
         });
@@ -23,14 +27,6 @@ return new class extends Migration
         Schema::table('pireps', function (Blueprint $table) {
             $table->dropForeign(['reviewed_by']);
         });
-
-        $hasFinance = Schema::hasTable('finance_entries');
-
-        if ($hasFinance) {
-            Schema::table('finance_entries', function (Blueprint $table) {
-                $table->dropForeign(['created_by']);
-            });
-        }
 
         $now = now();
         $remap = [];
@@ -68,21 +64,11 @@ return new class extends Migration
 
         foreach ($remap as $oldId => $pilotId) {
             DB::table('pireps')->where('reviewed_by', $oldId)->update(['reviewed_by' => $pilotId]);
-
-            if ($hasFinance) {
-                DB::table('finance_entries')->where('created_by', $oldId)->update(['created_by' => $pilotId]);
-            }
         }
 
         Schema::table('pireps', function (Blueprint $table) {
             $table->foreign('reviewed_by')->references('id')->on('pilots')->nullOnDelete();
         });
-
-        if ($hasFinance) {
-            Schema::table('finance_entries', function (Blueprint $table) {
-                $table->foreign('created_by')->references('id')->on('pilots')->nullOnDelete();
-            });
-        }
 
         Schema::dropIfExists('users');
     }
@@ -103,14 +89,6 @@ return new class extends Migration
         Schema::table('pireps', function (Blueprint $table) {
             $table->dropForeign(['reviewed_by']);
         });
-
-        $hasFinance = Schema::hasTable('finance_entries');
-
-        if ($hasFinance) {
-            Schema::table('finance_entries', function (Blueprint $table) {
-                $table->dropForeign(['created_by']);
-            });
-        }
 
         $remap = [];
 
@@ -135,21 +113,11 @@ return new class extends Migration
 
         foreach ($remap as $pilotId => $userId) {
             DB::table('pireps')->where('reviewed_by', $pilotId)->update(['reviewed_by' => $userId]);
-
-            if ($hasFinance) {
-                DB::table('finance_entries')->where('created_by', $pilotId)->update(['created_by' => $userId]);
-            }
         }
 
         Schema::table('pireps', function (Blueprint $table) {
             $table->foreign('reviewed_by')->references('id')->on('users')->nullOnDelete();
         });
-
-        if ($hasFinance) {
-            Schema::table('finance_entries', function (Blueprint $table) {
-                $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
-            });
-        }
 
         Schema::table('pilots', function (Blueprint $table) {
             $table->dropIndex(['is_admin']);

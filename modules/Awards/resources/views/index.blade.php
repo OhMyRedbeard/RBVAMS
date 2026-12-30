@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot recognition</p>
             <h1 class="rb-page-title">Awards</h1>
-            <p class="rb-page-lead">Milestones for the flying you do. Awards are earned automatically from your approved PIREPs, so there is nothing to claim &mdash; just fly and watch them unlock.</p>
+            <p class="rb-page-lead">Earn awards as you fly. Nothing to claim &mdash; just fly.</p>
         </div>
     </section>
 
@@ -16,8 +16,8 @@
             @if ($awards->isEmpty())
                 <div class="rb-empty">
                     <div class="rb-empty-icon"><i class="bi bi-trophy" aria-hidden="true"></i></div>
-                    <h3>No awards have been set up yet</h3>
-                    <p>The airline has not published any awards yet. Check back soon, and keep filing those PIREPs.</p>
+                    <h3>No awards yet</h3>
+                    <p>Check back soon for ways to earn awards.</p>
                     <div class="d-flex flex-wrap justify-content-center gap-2">
                         <a class="btn rb-btn-primary" href="{{ route('pireps.create') }}"><i class="bi bi-journal-plus" aria-hidden="true"></i> File a PIREP</a>
                         <a class="btn rb-btn-soft" href="{{ route('home') }}">Back to home</a>
@@ -50,7 +50,7 @@
                         <div class="row g-4 align-items-center">
                             <div class="col-lg-8">
                                 <h2 class="rb-panel-title">Sign in to see your awards</h2>
-                                <p class="rb-panel-sub mb-0">Awards are tied to your pilot account. Sign in and we will match your approved flights against every award and show how close you are to each one.</p>
+                                <p class="rb-panel-sub mb-0">Sign in to track your progress toward each award.</p>
                             </div>
                             <div class="col-lg-4 text-lg-end">
                                 <a class="btn rb-btn-primary" href="{{ route('pilot.login') }}">
@@ -108,7 +108,7 @@
                                             <div class="progress-bar" style="width: {{ $percent }}%"></div>
                                         </div>
                                         <div class="rb-form-note mt-2">
-                                            {{ $earned ? 'Unlocked by your approved PIREPs. Congratulations!' : 'Based on '.strtolower($award->criteriaLabel()).' in your approved PIREPs.' }}
+                                            {{ $earned ? 'Well done &mdash; you earned this award!' : 'Keep flying to unlock this award.' }}
                                         </div>
                                     </div>
                                 @endif
@@ -120,7 +120,7 @@
                 @unless ($pilot)
                     <p class="rb-form-note mt-4 mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Awards are calculated from the same approved PIREPs that build the schedule board. Sign in with your pilot account to see your own progress.
+                        Sign in to track your own progress.
                     </p>
                 @endunless
             @endif

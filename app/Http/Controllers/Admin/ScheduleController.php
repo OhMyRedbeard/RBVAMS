@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AirframeClass;
 use App\Models\Pirep;
 use App\Models\Schedule;
 use Illuminate\Contracts\View\View;
@@ -37,15 +36,7 @@ class ScheduleController extends Controller
     {
         $schedule->load(['departureAirport', 'arrivalAirport']);
 
-        $classes = AirframeClass::query()
-            ->with('airframeType')
-            ->forType($schedule->flight_type)
-            ->whereHas('airframeType', fn ($query) => $query->where('type', $schedule->flight_type))
-            ->get()
-            ->sortBy(fn (AirframeClass $class): array => [(int) $class->airframeType?->id, (int) $class->sort_order])
-            ->values();
-
-        return view('admin::schedules.edit', compact('schedule', 'classes'));
+        return view('admin::schedules.edit', compact('schedule'));
     }
 
     public function update(Request $request, Schedule $schedule): RedirectResponse
@@ -62,8 +53,8 @@ class ScheduleController extends Controller
         $schedule->load(['departureAirport', 'arrivalAirport']);
 
         $hint = $schedule->isCargo()
-            ? 'Cargo aircraft use their total cargo capacity and C class rate in the airframe weight unit.'
-            : 'Passenger aircraft sell their F, J, W and Y classes per seat.';
+            ? 'Cargo aircraft use their own weight unit.'
+            : 'Passenger aircraft use their own weight unit.';
 
         return redirect()
             ->route('admin.schedules.edit', $schedule)

@@ -67,7 +67,7 @@
                             <input type="password" name="simbrief_api_key" id="simbrief_api_key" maxlength="255" autocomplete="off" class="form-control @error('simbrief_api_key') is-invalid @enderror" placeholder="{{ $simbriefConfigured ? 'Leave blank to keep the current key' : 'Paste your SimBrief API key' }}">
                             @error('simbrief_api_key') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             <div class="form-text">
-                                Issued by SimBrief for virtual airline dispatch. When a key is saved, pilots see a <strong>Generate SimBrief flight plan</strong> button on their booking confirmation. The plan is prefilled with the route, aircraft type, flight number and passenger or cargo load. The key is never shown again after saving. In Fleet, administrators can use Fetch from SimBrief to pick an airframe variant and set its weight unit and capacity.
+                                Issued by SimBrief for virtual airline dispatch. When a key is saved, pilots see a <strong>Generate SimBrief flight plan</strong> button on their booking confirmation. The plan is prefilled with the route, aircraft type, flight number, weight unit and saved SimBrief variant ID. The key is never shown again after saving. In Fleet, administrators can use Fetch from SimBrief to pick an airframe variant and set its weight unit and variant ID.
                             </div>
                         </div>
                         <div class="col-md-4">

@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot center</p>
             <h1 class="rb-page-title">Pilot sign in</h1>
-            <p class="rb-page-lead">Sign in to your pilot account to book flights, see your record, manage your WingACARS API key and file PIREPs.</p>
+            <p class="rb-page-lead">Book flights, file PIREPs and track your progress.</p>
         </div>
     </section>
 
@@ -28,7 +28,6 @@
 
                     <div class="rb-panel rb-form">
                         <h2 class="rb-panel-title">Welcome back</h2>
-                        <p class="rb-panel-sub">Use the email address and password set up by your airline administrator.</p>
 
                         <form method="POST" action="{{ route('pilot.login.attempt') }}" novalidate>
                             @csrf
@@ -63,7 +62,7 @@
                         <a href="{{ route('home') }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to the crew center</a>
                     </p>
                     <p class="rb-form-note text-center mt-2 mb-0">
-                        Airline administrators use this same account to reach the <a href="{{ route('admin.login') }}">admin panel</a>.
+                        Airline staff can also open the <a href="{{ route('admin.login') }}">admin panel</a>.
                     </p>
                 </div>
             </div>

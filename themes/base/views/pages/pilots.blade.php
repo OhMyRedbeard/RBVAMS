@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">The crew</p>
             <h1 class="rb-page-title">Pilots</h1>
-            <p class="rb-page-lead">Every pilot has an account. Sign in to see your own record, awards and tour progress, or browse the active roster below.</p>
+            <p class="rb-page-lead">Meet the crew. Sign in to see your own record, awards and tour progress.</p>
         </div>
     </section>
 
@@ -209,7 +209,7 @@
                     <div class="row g-4 align-items-center">
                         <div class="col-lg-8">
                             <h2 class="rb-panel-title">See your own pilot record</h2>
-                            <p class="rb-panel-sub mb-0">Sign in to your pilot account to see your approved totals, awards and tour progress. The roster below lists every active pilot at the airline.</p>
+                            <p class="rb-panel-sub mb-0">Sign in to see your totals, awards and tour progress.</p>
                         </div>
                         <div class="col-lg-4 d-flex flex-wrap flex-lg-column flex-xl-row justify-content-lg-end gap-2">
                             <a class="btn rb-btn-primary btn-lg" href="{{ route('pilot.login') }}">
@@ -232,7 +232,7 @@
                 <div class="rb-empty">
                     <div class="rb-empty-icon"><i class="bi bi-people" aria-hidden="true"></i></div>
                     <h3>No pilots on the roster yet</h3>
-                    <p>Pilot accounts are created by an airline administrator. When the first pilot account is added, it appears here.</p>
+                    <p>New pilots will appear here as they join.</p>
                 </div>
             @else
                 <div class="rb-panel p-0 overflow-hidden">
@@ -277,7 +277,7 @@
                 </div>
                 <p class="rb-form-note mt-3 mb-0">
                     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                    Roster totals use approved PIREPs only. Pending and rejected reports never appear publicly, and pilot login details stay private.
+                    Totals count approved PIREPs only.
                 </p>
             @endif
         </div>

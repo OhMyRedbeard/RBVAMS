@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
-use App\Models\Pilot;
 use App\Models\Pirep;
 use App\Models\Schedule;
 use App\Support\Weight;
@@ -14,13 +13,12 @@ class CoreFlowsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_approved_pireps_build_unique_schedules_and_keep_fare_snapshots(): void
+    public function test_approved_pireps_build_unique_schedules_and_keep_passenger_counts(): void
     {
         $dtw = $this->airport('KDTW', 'Detroit Metropolitan Wayne County Airport', 'Detroit');
         $dca = $this->airport('KDCA', 'Ronald Reagan Washington National Airport', 'Arlington');
         $ord = $this->airport('KORD', "O'Hare International Airport", 'Chicago');
-        $airframe = $this->airframe('B738', 160, 3000);
-        $economy = $airframe->classes()->where('code', 'Y')->firstOrFail();
+        $airframe = $this->airframe('B738');
         $admin = $this->admin();
         $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
 
@@ -30,7 +28,6 @@ class CoreFlowsTest extends TestCase
             'pilot_email' => 'someone-else@example.test',
             'flight_number' => 'RBV101',
             'airframe_type_id' => $airframe->id,
-            'airframe_class_id' => $economy->id,
             'departure' => 'KDTW',
             'arrival' => 'KDCA',
             'flight_date' => '2026-12-20',
@@ -61,7 +58,7 @@ class CoreFlowsTest extends TestCase
         $first = Pirep::query()->firstOrFail();
         $this->assertNotNull($first->submitted_at);
 
-        // 2. Approve it: schedule created once; airframe class fare snapshot saved.
+        // 2. Approve it: schedule created once; passenger count saved.
         $this->actingAs($admin)
             ->post(route('admin.pireps.approve', $first))
             ->assertRedirect(route('admin.pireps.show', $first))
@@ -75,20 +72,13 @@ class CoreFlowsTest extends TestCase
         $schedule = Schedule::query()->firstOrFail();
         $this->assertSame($dtw->id, $schedule->departure_airport_id);
         $this->assertSame($dca->id, $schedule->arrival_airport_id);
-        $this->assertSame('49.00', $schedule->base_fare);
         $this->assertSame('passenger', $schedule->flight_type);
 
         $first->refresh();
-        $this->assertSame($economy->id, (int) $first->airframe_class_id);
-        $this->assertNull($first->schedule_fare_id);
-        $this->assertSame('Y', $first->fare_code);
-        $this->assertSame('Economy', $first->fare_name);
-        $this->assertSame('49.00', (string) $first->fare_price);
-        $this->assertSame('seat', $first->fare_unit);
-        $this->assertSame(160, (int) $first->class_capacity);
-        $this->assertSame(0, \App\Models\ScheduleFare::query()->count());
+        $this->assertSame(100, (int) $first->passengers);
+        $this->assertSame('passenger', $first->flight_type);
 
-        // 3. A second approved PIREP for the same pair keeps one schedule and saves its own snapshot.
+        // 3. A second approved PIREP for the same pair keeps one schedule and its payload.
         $this->actingAsPilot($pilot)
             ->post(route('pireps.store'), array_merge($payload, ['passengers' => 50]))
             ->assertSessionHas('pirep_submitted');
@@ -99,7 +89,6 @@ class CoreFlowsTest extends TestCase
         $this->assertSame(1, Schedule::query()->count());
         $second->refresh();
         $this->assertSame(Pirep::STATUS_APPROVED, $second->status);
-        $this->assertSame('49.00', (string) $second->fare_price);
         $this->assertSame(50, (int) $second->passengers);
         $this->assertSame(2, Pirep::query()->where('status', Pirep::STATUS_APPROVED)->count());
 
@@ -124,34 +113,26 @@ class CoreFlowsTest extends TestCase
         $this->assertSame(Pirep::STATUS_REJECTED, $third->fresh()->status);
     }
 
-    public function test_booking_requires_a_pilot_account_and_checks_schedule_range_and_fares(): void
+    public function test_booking_requires_a_pilot_account_and_checks_schedule_range_and_type(): void
     {
         $dtw = $this->airport('KDTW', 'Detroit Metropolitan Wayne County Airport', 'Detroit');
         $dca = $this->airport('KDCA', 'Ronald Reagan Washington National Airport', 'Arlington');
         $ord = $this->airport('KORD', "O'Hare International Airport", 'Chicago');
-        $longRange = $this->airframe('B738', 160, 3000, null, ['Y' => '59.00', 'J' => '120.00']);
-        $shortRange = $this->airframe('E75L', 76, 100, null, ['Y' => '49.00']);
-        $otherPlane = $this->airframe('A320', 150, 3500, null, ['Y' => '39.00']);
-        $cargoPlane = $this->cargoAirframe('B77F', 0, 9000, 180000, '2.50');
+        $longRange = $this->airframe('B738');
+        $shortRange = $this->airframe('E75L', 100);
+        $cargoPlane = $this->cargoAirframe('B77F');
 
         $schedule = Schedule::query()->create([
             'departure_airport_id' => $dtw->id,
             'arrival_airport_id' => $dca->id,
             'distance_nm' => 360,
-            'base_fare' => '59.00',
         ]);
 
-        $otherSchedule = Schedule::query()->create([
+        Schedule::query()->create([
             'departure_airport_id' => $dtw->id,
             'arrival_airport_id' => $ord->id,
             'distance_nm' => 200,
-            'base_fare' => '49.00',
         ]);
-
-        $economy = $longRange->classes()->where('code', 'Y')->firstOrFail();
-        $business = $longRange->classes()->where('code', 'J')->firstOrFail();
-        $foreignClass = $otherPlane->classes()->where('code', 'Y')->firstOrFail();
-        $cargoClass = $cargoPlane->classes()->where('code', 'C')->firstOrFail();
 
         $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
         $otherPilot = $this->pilot('Riley Chen', 'riley@example.test');
@@ -165,7 +146,7 @@ class CoreFlowsTest extends TestCase
         ])->assertRedirect(route('pilot.login'));
         $this->assertSame(0, Booking::query()->count());
 
-        // Valid booking without a class uses the airframe's default Economy class.
+        // A valid booking saves the flight type.
         $response = $this->actingAsPilot($pilot)->post(route('book.store'), [
             'airframe_type_id' => $longRange->id,
             'departure' => 'kdtw',
@@ -174,21 +155,16 @@ class CoreFlowsTest extends TestCase
         $booking = Booking::query()->firstOrFail();
         $response->assertRedirect(route('book.show', $booking->reference))->assertSessionHas('success');
         $this->assertSame($pilot->id, (int) $booking->pilot_id);
-        $this->assertNull($booking->schedule_fare_id);
-        $this->assertSame($economy->id, (int) $booking->airframe_class_id);
-        $this->assertSame('Y', $booking->fare_code);
-        $this->assertSame('Economy', $booking->fare_name);
-        $this->assertSame('59.00', (string) $booking->fare_price);
-        $this->assertSame('passenger', $booking->fare_type);
-        $this->assertSame('seat', $booking->fare_unit);
-        $this->assertSame(160, (int) $booking->class_capacity);
+        $this->assertSame('passenger', $booking->flight_type);
         $this->assertFalse($booking->isFlown());
 
         $page = $this->actingAsPilot($pilot)->get(route('book.show', $booking->reference));
         $page->assertOk();
         $page->assertSee($booking->reference);
-        $page->assertSee('Economy');
-        $page->assertSee('$59.00');
+        $page->assertSee('Passenger');
+        $page->assertDontSee('160 total seats');
+        $page->assertDontSee('Fare class');
+        $page->assertDontSee('$59.00');
         // No SimBrief key is configured yet.
         $page->assertViewHas('simbrief', null);
         $page->assertDontSee('Generate SimBrief flight plan');
@@ -197,42 +173,25 @@ class CoreFlowsTest extends TestCase
         // Booking confirmation is private to the pilot who booked it.
         $this->actingAsPilot($otherPilot)->get(route('book.show', $booking->reference))->assertNotFound();
 
-        // Booking a selected class stores a class snapshot.
-        $this->actingAsPilot($pilot)->post(route('book.store'), [
-            'airframe_type_id' => $longRange->id,
-            'departure' => 'KDTW',
-            'arrival' => 'KDCA',
-            'airframe_class_id' => $business->id,
-        ])->assertRedirect();
-        $businessBooking = Booking::query()->latest('id')->firstOrFail();
-        $this->assertSame($business->id, (int) $businessBooking->airframe_class_id);
-        $this->assertSame('J', $businessBooking->fare_code);
-        $this->assertSame('Business', $businessBooking->fare_name);
-        $this->assertSame('120.00', (string) $businessBooking->fare_price);
-        $this->assertSame(160, (int) $businessBooking->class_capacity);
-        $this->assertSame($pilot->id, (int) $businessBooking->pilot_id);
-
-        // The search results show the classes set on this airframe type.
+        // The search result shows the airframe details and a booking action.
         $this->actingAsPilot($pilot)
             ->get(route('book.index', ['airframe_type_id' => $longRange->id, 'departure' => 'KDTW', 'arrival' => 'KDCA']))
             ->assertOk()
-            ->assertSee('Economy')
-            ->assertSee('Business')
-            ->assertDontSee('C &middot; Cargo', false);
+            ->assertSee('Book this flight')
+            ->assertDontSee('Airframe range')
+            ->assertDontSee('Weight unit')
+            ->assertDontSee('3,067 nm')
+            ->assertDontSee('total capacity')
+            ->assertDontSee('160 seats')
+            ->assertDontSee('Fare classes')
+            ->assertDontSee('$59.00');
 
-        // A class from another airframe is rejected; a cargo aircraft cannot book a passenger route.
+        // A cargo aircraft cannot book a passenger route.
         $before = Booking::query()->count();
-        $this->actingAsPilot($pilot)->post(route('book.store'), [
-            'airframe_type_id' => $longRange->id,
-            'departure' => 'KDTW',
-            'arrival' => 'KDCA',
-            'airframe_class_id' => $foreignClass->id,
-        ])->assertSessionHasErrors('airframe_class_id');
         $this->actingAsPilot($pilot)->post(route('book.store'), [
             'airframe_type_id' => $cargoPlane->id,
             'departure' => 'KDTW',
             'arrival' => 'KDCA',
-            'airframe_class_id' => $cargoClass->id,
         ])->assertSessionHasErrors('booking');
         $this->assertSame($before, Booking::query()->count());
 
@@ -259,20 +218,194 @@ class CoreFlowsTest extends TestCase
         $this->assertSame($before, Booking::query()->count());
     }
 
-    public function test_cargo_flights_require_cargo_capacity_and_use_cargo_rates(): void
+    public function test_pilots_can_create_custom_flights_and_link_manual_pireps(): void
+    {
+        $from = $this->airport('KSEA', 'Seattle-Tacoma International Airport', 'Seattle');
+        $to = $this->airport('KPDX', 'Portland International Airport', 'Portland');
+        $plane = $this->airframe('B738');
+        $shortRangePlane = $this->airframe('E75L', 100);
+        $cargoPlane = $this->cargoAirframe('B77F');
+        $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
+        $admin = $this->admin();
+
+        $this->actingAsPilot($pilot)->get(route('book.index'))
+            ->assertOk()
+            ->assertSee('Create a custom flight')
+            ->assertSee('name="custom_flight_number"', false)
+            ->assertSee('name="custom_distance_nm"', false)
+            ->assertSee('name="custom_departure"', false)
+            ->assertSee('name="custom_arrival"', false);
+
+        $payload = [
+            'custom_airframe_type_id' => $plane->id,
+            'custom_flight_number' => 'rbv900',
+            'custom_departure' => 'ksea',
+            'custom_arrival' => 'kpdx',
+            'custom_distance_nm' => 130,
+        ];
+
+        // Guests cannot create a custom flight.
+        $this->logout()->post(route('book.custom.store'), $payload)
+            ->assertRedirect(route('pilot.login'));
+        $this->assertSame(0, Booking::query()->count());
+
+        // Bad flight number, same airports, missing distance and excessive distance fail.
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_flight_number' => 'bad number!']))
+            ->assertSessionHasErrors('custom_flight_number');
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_flight_number' => 'ALPHA']))
+            ->assertSessionHasErrors('custom_flight_number');
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_arrival' => 'KSEA']))
+            ->assertSessionHasErrors('custom_arrival');
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_distance_nm' => null]))
+            ->assertSessionHasErrors('custom_distance_nm');
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, [
+            'custom_airframe_type_id' => $shortRangePlane->id,
+        ]))->assertSessionHasErrors('custom_distance_nm');
+        $this->assertSame(0, Booking::query()->count());
+
+        // A valid custom flight is saved with its own route and no schedule.
+        $response = $this->actingAsPilot($pilot)->post(route('book.custom.store'), $payload);
+        $booking = Booking::query()->firstOrFail();
+
+        $response->assertRedirect(route('book.show', $booking->reference))->assertSessionHas('success');
+        $this->assertSame($pilot->id, (int) $booking->pilot_id);
+        $this->assertNull($booking->schedule_id);
+        $this->assertNull($booking->schedule);
+        $this->assertSame($from->id, (int) $booking->departure_airport_id);
+        $this->assertSame($to->id, (int) $booking->arrival_airport_id);
+        $this->assertSame(130, (int) $booking->distance_nm);
+        $this->assertSame('RBV900', $booking->flight_number);
+        $this->assertSame('passenger', $booking->flight_type);
+        $this->assertFalse($booking->isFlown());
+        $this->assertSame('KSEA', $booking->departureAirport?->icao);
+        $this->assertSame('KPDX', $booking->arrivalAirport?->icao);
+        $this->assertSame('900', $booking->numericFlightNumber());
+        $this->assertFalse($booking->isCargo());
+        $this->assertSame(17, $booking->estimatedFlightTimeMinutes());
+
+        // Confirmation, booking list and dashboard show the custom route.
+        $this->actingAsPilot($pilot)->get(route('book.show', $booking->reference))
+            ->assertOk()
+            ->assertSee('Custom flight '.$booking->reference.' is confirmed')
+            ->assertSee('KSEA')
+            ->assertSee('KPDX')
+            ->assertSee('130 nm')
+            ->assertSee('RBV900')
+            ->assertSee('Passenger');
+
+        // An airport used by a custom booking cannot be deleted.
+        $this->actingAs($admin)->delete(route('admin.airports.destroy', $to))
+            ->assertRedirect(route('admin.airports.index'))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('airports', ['id' => $to->id]);
+
+        $this->actingAsPilot($pilot)->get(route('pilot.bookings.index'))
+            ->assertOk()
+            ->assertSee('KSEA')
+            ->assertSee('KPDX')
+            ->assertSee('RBV900');
+
+        $this->actingAsPilot($pilot)->get(route('pilot.dashboard'))
+            ->assertOk()
+            ->assertSee('RBV900')
+            ->assertSee('KSEA');
+
+        // The manual PIREP form preloads the custom booking.
+        $this->actingAsPilot($pilot)->get(route('pireps.create', ['booking' => $booking->reference]))
+            ->assertOk()
+            ->assertSee('RBV900')
+            ->assertSee('KSEA')
+            ->assertSee('KPDX');
+
+        $pirepPayload = [
+            'booking_id' => $booking->id,
+            'flight_number' => 'RBV900',
+            'airframe_type_id' => $plane->id,
+            'departure' => 'KSEA',
+            'arrival' => 'KPDX',
+            'flight_date' => '2026-12-20',
+            'flight_time_minutes' => 40,
+            'distance_nm' => 130,
+            'passengers' => 80,
+        ];
+
+        // A linked PIREP must match the custom route.
+        $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($pirepPayload, [
+            'departure' => 'KPDX',
+            'arrival' => 'KSEA',
+        ]))->assertSessionHasErrors('booking_id');
+        $this->assertSame(0, Pirep::query()->count());
+
+        $this->actingAsPilot($pilot)->post(route('pireps.store'), $pirepPayload)
+            ->assertRedirect(route('pireps.create', ['booking' => $booking->reference]))
+            ->assertSessionHas('pirep_submitted');
+
+        $pirep = Pirep::query()->firstOrFail();
+        $this->assertSame($booking->id, (int) $pirep->booking_id);
+        $this->assertNull($pirep->schedule_id);
+        $this->assertSame($from->id, (int) $pirep->departure_airport_id);
+        $this->assertSame($to->id, (int) $pirep->arrival_airport_id);
+        $this->assertSame('RBV900', $pirep->flight_number);
+        $this->assertSame('passenger', $pirep->flight_type);
+        $this->assertSame(80, (int) $pirep->passengers);
+        $this->assertSame(Pirep::STATUS_PENDING, $pirep->status);
+        $this->assertSame($pirep->id, (int) $booking->fresh()->pirep_id);
+        $this->assertSame(0, Schedule::query()->count());
+
+        // A cargo aircraft makes a cargo custom flight.
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), [
+            'custom_airframe_type_id' => $cargoPlane->id,
+            'custom_flight_number' => 'rbv777',
+            'custom_departure' => 'kpdx',
+            'custom_arrival' => 'ksea',
+            'custom_distance_nm' => 130,
+        ])->assertSessionHas('success');
+
+        $cargoBooking = Booking::query()->where('flight_number', 'RBV777')->firstOrFail();
+        $this->assertNull($cargoBooking->schedule_id);
+        $this->assertSame('cargo', $cargoBooking->flight_type);
+        $this->assertTrue($cargoBooking->isCargo());
+
+        // Admin pages show custom routes and bookings.
+        $this->actingAs($admin)->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('KSEA')
+            ->assertSee('KPDX')
+            ->assertSee('RBV900')
+            ->assertSee('RBV777')
+            ->assertSee('Cargo');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('RBV900')
+            ->assertSee('KSEA');
+
+        // Approval adds the custom route to the schedules.
+        $this->actingAs($admin)->post(route('admin.pireps.approve', $pirep))
+            ->assertRedirect(route('admin.pireps.show', $pirep))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('schedules', [
+            'departure_airport_id' => $from->id,
+            'arrival_airport_id' => $to->id,
+            'distance_nm' => 130,
+            'flight_type' => 'passenger',
+        ]);
+        $this->assertNotNull($pirep->fresh()->schedule_id);
+    }
+
+    public function test_cargo_flights_require_matching_aircraft(): void
     {
         $from = $this->airport('KLAX', 'Los Angeles International Airport', 'Los Angeles');
         $to = $this->airport('KPHX', 'Phoenix Sky Harbor International Airport', 'Phoenix');
-        $passengerPlane = $this->airframe('B738', 160, 3000);
-        $cargoPlane = $this->cargoAirframe('B77F', 0, 9000, 180000, '2.50');
-        $cargoClass = $cargoPlane->classes()->where('code', 'C')->firstOrFail();
+        $passengerPlane = $this->airframe('B738');
+        $cargoPlane = $this->cargoAirframe('B77F');
         $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
 
         $schedule = Schedule::query()->create([
             'departure_airport_id' => $from->id,
             'arrival_airport_id' => $to->id,
             'distance_nm' => 320,
-            'base_fare' => '500.00',
             'flight_type' => 'cargo',
         ]);
 
@@ -284,42 +417,32 @@ class CoreFlowsTest extends TestCase
         ])->assertSessionHasErrors('booking');
         $this->assertSame(0, Booking::query()->count());
 
-        // Cargo aircraft books its C class at the per-pound rate.
+        // A cargo aircraft books the cargo route.
         $this->actingAsPilot($pilot)->post(route('book.store'), [
             'airframe_type_id' => $cargoPlane->id,
             'departure' => 'KLAX',
             'arrival' => 'KPHX',
-            'airframe_class_id' => $cargoClass->id,
         ])->assertRedirect();
 
         $booking = Booking::query()->firstOrFail();
         $this->assertSame($pilot->id, (int) $booking->pilot_id);
-        $this->assertSame('cargo', $booking->fare_type);
-        $this->assertSame($cargoClass->id, (int) $booking->airframe_class_id);
-        $this->assertSame('C', $booking->fare_code);
-        $this->assertSame('Cargo', $booking->fare_name);
-        $this->assertSame('2.50', (string) $booking->fare_price);
-        $this->assertSame('lbs', $booking->fare_unit);
-        $this->assertSame(180000, (int) $booking->class_capacity);
+        $this->assertSame('cargo', $booking->flight_type);
         $this->assertTrue($booking->isCargo());
 
         $this->actingAsPilot($pilot)
             ->get(route('book.show', $booking->reference))
             ->assertOk()
-            ->assertSee('C · Cargo')
-            ->assertSee('Cargo rate')
-            ->assertSee('per lb')
-            ->assertSee('$2.50')
-            ->assertSee('180,000 lb total cargo capacity')
-            ->assertSee('Cargo');
+            ->assertSee('Cargo')
+            ->assertDontSee('total cargo capacity')
+            ->assertDontSee('Cargo rate')
+            ->assertDontSee('$2.50');
     }
 
-    public function test_manual_pireps_use_account_identity_and_selected_fare_classes(): void
+    public function test_manual_pireps_use_account_identity_and_keep_passenger_count(): void
     {
         $dtw = $this->airport('KDTW', 'Detroit Metropolitan Wayne County Airport', 'Detroit');
         $dca = $this->airport('KDCA', 'Ronald Reagan Washington National Airport', 'Arlington');
-        $airframe = $this->airframe('B738', 160, 3000, null, ['Y' => '59.00', 'J' => '200.00']);
-        $business = $airframe->classes()->where('code', 'J')->firstOrFail();
+        $airframe = $this->airframe('B738');
         $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
         $admin = $this->admin();
 
@@ -327,20 +450,18 @@ class CoreFlowsTest extends TestCase
             'departure_airport_id' => $dtw->id,
             'arrival_airport_id' => $dca->id,
             'distance_nm' => 360,
-            'base_fare' => '59.00',
         ]);
 
         $this->actingAsPilot($pilot)->post(route('pireps.store'), [
             'flight_number' => 'RBV101',
             'airframe_type_id' => $airframe->id,
-            'airframe_class_id' => $business->id,
             'departure' => 'KDTW',
             'arrival' => 'KDCA',
             'flight_date' => '2026-12-20',
             'flight_time_minutes' => 95,
             'distance_nm' => 360,
             'passengers' => 10,
-            'remarks' => 'Business cabin full.',
+            'remarks' => 'Full cabin.',
         ])->assertRedirect(route('pireps.create'))->assertSessionHas('pirep_submitted');
 
         $pirep = Pirep::query()->firstOrFail();
@@ -348,27 +469,21 @@ class CoreFlowsTest extends TestCase
         $this->assertSame('Jamie Cole', $pirep->pilot_name);
         $this->assertSame('jamie@example.test', $pirep->pilot_email);
         $this->assertSame($schedule->id, (int) $pirep->schedule_id);
-        $this->assertNull($pirep->schedule_fare_id);
-        $this->assertSame($business->id, (int) $pirep->airframe_class_id);
-        $this->assertSame('J', $pirep->fare_code);
-        $this->assertSame('Business', $pirep->fare_name);
-        $this->assertSame('200.00', (string) $pirep->fare_price);
-        $this->assertSame('seat', $pirep->fare_unit);
-        $this->assertSame(160, (int) $pirep->class_capacity);
         $this->assertSame('passenger', $pirep->flight_type);
         $this->assertSame(10, (int) $pirep->passengers);
         $this->assertNull($pirep->cargo_lbs);
         $this->assertSame(Pirep::STATUS_PENDING, $pirep->status);
 
-        // The admin preview and approval use the selected Business fare.
+        // The admin preview and approval show the payload.
         $this->actingAs($admin)
             ->get(route('admin.pireps.show', $pirep))
             ->assertOk()
-            ->assertSee('Business')
-            ->assertSee('$200.00 per seat')
+            ->assertSee('Passenger')
+            ->assertDontSee('Capacity snapshot')
+            ->assertDontSee('160 seats')
             ->assertSee('Passengers carried:')
-            ->assertDontSee('$2,000.00')
-            ->assertDontSee('Fare revenue');
+            ->assertDontSee('Fare class')
+            ->assertDontSee('$2,000.00');
 
         $this->actingAs($admin)
             ->post(route('admin.pireps.approve', $pirep))
@@ -377,14 +492,12 @@ class CoreFlowsTest extends TestCase
 
         $pirep->refresh();
         $this->assertSame(Pirep::STATUS_APPROVED, $pirep->status);
-        $this->assertSame('200.00', (string) $pirep->fare_price);
-        $this->assertSame(160, (int) $pirep->class_capacity);
+        $this->assertSame(10, (int) $pirep->passengers);
 
-        // Manual PIREP validation stays tied to the selected class and payload.
+        // A manual PIREP requires a passenger count, with no stored aircraft capacity limit.
         $this->actingAsPilot($pilot)->post(route('pireps.store'), [
             'flight_number' => 'RBV102',
             'airframe_type_id' => $airframe->id,
-            'airframe_class_id' => $business->id,
             'departure' => 'KDTW',
             'arrival' => 'KDCA',
             'flight_date' => '2026-12-20',
@@ -395,35 +508,23 @@ class CoreFlowsTest extends TestCase
         $this->actingAsPilot($pilot)->post(route('pireps.store'), [
             'flight_number' => 'RBV103',
             'airframe_type_id' => $airframe->id,
-            'airframe_class_id' => $business->id,
             'departure' => 'KDTW',
             'arrival' => 'KDCA',
             'flight_date' => '2026-12-20',
             'flight_time_minutes' => 95,
             'distance_nm' => 360,
             'passengers' => 200,
-        ])->assertSessionHasErrors('passengers');
+        ])->assertSessionHas('pirep_submitted');
 
-        // A class must belong to the selected airframe.
-        $this->actingAsPilot($pilot)->post(route('pireps.store'), [
-            'flight_number' => 'RBV104',
-            'airframe_type_id' => $airframe->id,
-            'departure' => 'KDTW',
-            'arrival' => 'KDCA',
-            'flight_date' => '2026-12-20',
-            'flight_time_minutes' => 95,
-            'distance_nm' => 360,
-            'passengers' => 10,
-        ])->assertSessionHasErrors('airframe_class_id');
+        $this->assertSame(200, (int) Pirep::query()->where('flight_number', 'RBV103')->firstOrFail()->passengers);
     }
 
-    public function test_cargo_manual_pireps_validate_payload_and_keep_cargo_snapshot(): void
+    public function test_cargo_manual_pireps_validate_payload_and_keep_cargo_carried(): void
     {
         $lax = $this->airport('KLAX', 'Los Angeles International Airport', 'Los Angeles');
         $hnl = $this->airport('PHNL', 'Daniel K. Inouye International Airport', 'Honolulu');
-        $cargoPlane = $this->cargoAirframe('B77F', 0, 9000, 40000, '2.50');
-        $cargoClass = $cargoPlane->classes()->where('code', 'C')->firstOrFail();
-        $passengerPlane = $this->airframe('B738', 160, 3000);
+        $cargoPlane = $this->cargoAirframe('B77F');
+        $passengerPlane = $this->airframe('B738');
         $pilot = $this->pilot('Riley Chen', 'riley@example.test');
         $admin = $this->admin();
 
@@ -431,14 +532,12 @@ class CoreFlowsTest extends TestCase
             'departure_airport_id' => $lax->id,
             'arrival_airport_id' => $hnl->id,
             'distance_nm' => 2230,
-            'base_fare' => '500.00',
             'flight_type' => 'cargo',
         ]);
 
         $payload = [
             'flight_number' => 'RBV777',
             'airframe_type_id' => $cargoPlane->id,
-            'airframe_class_id' => $cargoClass->id,
             'departure' => 'KLAX',
             'arrival' => 'PHNL',
             'flight_date' => '2026-12-20',
@@ -448,43 +547,38 @@ class CoreFlowsTest extends TestCase
             'remarks' => 'Priority pallets loaded.',
         ];
 
-        // Payload validation for cargo: missing, zero and over-capacity weights fail.
+        // Payload validation for cargo: missing, zero and over-limit weights fail.
         $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => null]))
             ->assertSessionHasErrors('cargo_weight');
         $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => 0]))
             ->assertSessionHasErrors('cargo_weight');
-        $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => 40001]))
+        $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => Weight::MAX_LBS + 1]))
             ->assertSessionHasErrors('cargo_weight');
         $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, [
             'airframe_type_id' => $passengerPlane->id,
         ]))->assertSessionHasErrors('airframe_type_id');
         $this->assertSame(0, Pirep::query()->count());
 
-        $this->actingAsPilot($pilot)->post(route('pireps.store'), $payload)
+        // A cargo weight above the old airframe capacity is accepted; no capacity is stored.
+        $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => 40001]))
             ->assertRedirect(route('pireps.create'))
             ->assertSessionHas('pirep_submitted');
 
         $pirep = Pirep::query()->firstOrFail();
         $this->assertSame('cargo', $pirep->flight_type);
-        $this->assertSame(10000, (int) $pirep->cargo_lbs);
+        $this->assertSame(40001, (int) $pirep->cargo_lbs);
         $this->assertSame(0, (int) $pirep->passengers);
-        $this->assertNull($pirep->schedule_fare_id);
-        $this->assertSame($cargoClass->id, (int) $pirep->airframe_class_id);
-        $this->assertSame('C', $pirep->fare_code);
-        $this->assertSame('Cargo', $pirep->fare_name);
-        $this->assertSame('2.50', (string) $pirep->fare_price);
-        $this->assertSame('lbs', $pirep->fare_unit);
-        $this->assertSame(40000, (int) $pirep->class_capacity);
-        $this->assertSame('10,000 lb cargo', $pirep->payload_label);
+        $this->assertSame('40,001 lb cargo', $pirep->payload_label);
         $this->assertSame($pilot->id, (int) $pirep->pilot_id);
 
-        // Preview and approval keep the fare snapshot without a money total.
+        // Preview and approval keep the cargo carried.
         $this->actingAs($admin)
             ->get(route('admin.pireps.show', $pirep))
             ->assertOk()
-            ->assertSee('C · Cargo')
-            ->assertSee('10,000 lb')
-            ->assertSee('$2.50 per lb')
+            ->assertSee('Cargo')
+            ->assertSee('40,001 lb')
+            ->assertDontSee('Capacity snapshot')
+            ->assertDontSee('40,000 lb cargo')
             ->assertDontSee('$25,000.00')
             ->assertDontSee('Cargo revenue');
 
@@ -496,16 +590,14 @@ class CoreFlowsTest extends TestCase
         $pirep->refresh();
         $this->assertSame(Pirep::STATUS_APPROVED, $pirep->status);
         $this->assertSame('cargo', $pirep->flight_type);
-        $this->assertSame('2.50', (string) $pirep->fare_price);
-        $this->assertSame(40000, (int) $pirep->class_capacity);
+        $this->assertSame(40001, (int) $pirep->cargo_lbs);
     }
 
     public function test_manual_pirep_can_be_filed_from_a_booking_and_marks_it_flown(): void
     {
         $dtw = $this->airport('KDTW');
         $dca = $this->airport('KDCA');
-        $airframe = $this->airframe('B738', 160, 3000, null, ['Y' => '59.00', 'J' => '149.00']);
-        $business = $airframe->classes()->where('code', 'J')->firstOrFail();
+        $airframe = $this->airframe('B738');
         $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
         $otherPilot = $this->pilot('Riley Chen', 'riley@example.test');
 
@@ -513,7 +605,6 @@ class CoreFlowsTest extends TestCase
             'departure_airport_id' => $dtw->id,
             'arrival_airport_id' => $dca->id,
             'distance_nm' => 360,
-            'base_fare' => '59.00',
         ]);
 
         $booking = Booking::query()->create([
@@ -522,23 +613,18 @@ class CoreFlowsTest extends TestCase
             'schedule_id' => $schedule->id,
             'airframe_type_id' => $airframe->id,
             'airframe_name' => $airframe->full_name,
-            'airframe_class_id' => $business->id,
-            'fare_code' => $business->code,
-            'fare_name' => $business->name,
-            'fare_price' => $business->price,
-            'fare_type' => 'passenger',
-            'fare_unit' => 'seat',
-            'class_capacity' => 160,
+            'flight_type' => 'passenger',
         ]);
 
-        // The PIREP form prefills the booking's flight, fare class and payload type.
+        // The PIREP form prefills the booking's flight and flight type.
         $this->actingAsPilot($pilot)
             ->get(route('pireps.create', ['booking' => $booking->reference]))
             ->assertOk()
             ->assertSee($booking->flight_number)
-            ->assertSee('Business')
+            ->assertSee('Passenger')
             ->assertSee('KDTW')
-            ->assertSee('KDCA');
+            ->assertDontSee('160 seats')
+            ->assertDontSee('Fare class');
 
         $basePayload = [
             'booking_id' => $booking->id,
@@ -564,14 +650,9 @@ class CoreFlowsTest extends TestCase
 
         $pirep = Pirep::query()->firstOrFail();
         $this->assertSame($booking->id, (int) $pirep->booking_id);
-        $this->assertNull($pirep->schedule_fare_id);
-        $this->assertSame($business->id, (int) $pirep->airframe_class_id);
-        $this->assertSame('J', $pirep->fare_code);
-        $this->assertSame('Business', $pirep->fare_name);
-        $this->assertSame('149.00', (string) $pirep->fare_price);
-        $this->assertSame('seat', $pirep->fare_unit);
-        $this->assertSame(160, (int) $pirep->class_capacity);
-        $this->assertSame($booking->id, (int) $booking->fresh()->pirep_id);
+        $this->assertSame('passenger', $pirep->flight_type);
+        $this->assertSame(42, (int) $pirep->passengers);
+        $this->assertSame($pirep->id, (int) $booking->fresh()->pirep_id);
         $this->assertTrue($booking->fresh()->isFlown());
 
         // The booking page now shows the filed PIREP instead of a bid action.
@@ -606,16 +687,13 @@ class CoreFlowsTest extends TestCase
     {
         $from = $this->airport('KLAX', 'Los Angeles International Airport', 'Los Angeles');
         $to = $this->airport('KPHX', 'Phoenix Sky Harbor International Airport', 'Phoenix');
-        $storedLbs = Weight::toLbs(40000, 'kg');
-        $cargoPlane = $this->cargoAirframe('B77F', 0, 9000, $storedLbs, '2.50', [], 'kg');
-        $cargoClass = $cargoPlane->classes()->where('code', 'C')->firstOrFail();
+        $cargoPlane = $this->cargoAirframe('B77F', 9000, 'kg');
         $pilot = $this->pilot('Casey Kim', 'casey@example.test');
 
         $schedule = Schedule::query()->create([
             'departure_airport_id' => $from->id,
             'arrival_airport_id' => $to->id,
             'distance_nm' => 320,
-            'base_fare' => '500.00',
             'flight_type' => 'cargo',
         ]);
 
@@ -623,12 +701,10 @@ class CoreFlowsTest extends TestCase
             'airframe_type_id' => $cargoPlane->id,
             'departure' => 'KLAX',
             'arrival' => 'KPHX',
-            'airframe_class_id' => $cargoClass->id,
         ])->assertRedirect();
 
         $booking = Booking::query()->firstOrFail();
-        $this->assertSame('kg', $booking->fare_unit);
-        $this->assertSame($storedLbs, (int) $booking->class_capacity);
+        $this->assertSame('cargo', $booking->flight_type);
 
         $this->actingAsPilot($pilot)
             ->get(route('book.index', [
@@ -637,19 +713,24 @@ class CoreFlowsTest extends TestCase
                 'arrival' => 'KPHX',
             ]))
             ->assertOk()
-            ->assertSee('40,000 kg cargo')
+            ->assertSee('B77F')
+            ->assertDontSee('Weight unit')
+            ->assertDontSee('9,000 nm')
+            ->assertDontSee('6,700 lb')
+            ->assertDontSee('total capacity')
             ->assertDontSee('88,185 lb cargo');
 
         $this->actingAsPilot($pilot)
             ->get(route('book.show', $booking->reference))
             ->assertOk()
-            ->assertSee('per kg')
-            ->assertSee('40,000 kg total cargo capacity');
+            ->assertSee('Cargo')
+            ->assertDontSee('total cargo capacity')
+            ->assertDontSee('per kg');
 
         $this->actingAsPilot($pilot)
             ->get(route('pireps.create', ['booking' => $booking->reference]))
             ->assertOk()
-            ->assertSee('40,000 kg')
+            ->assertSee('Cargo')
             ->assertSee('kg');
 
         $payload = [
@@ -664,7 +745,7 @@ class CoreFlowsTest extends TestCase
             'cargo_weight' => 30000,
         ];
 
-        $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => 40001]))
+        $this->actingAsPilot($pilot)->post(route('pireps.store'), array_merge($payload, ['cargo_weight' => Weight::maxInput('kg') + 1]))
             ->assertSessionHasErrors('cargo_weight');
 
         $this->actingAsPilot($pilot)->post(route('pireps.store'), $payload)
@@ -673,14 +754,12 @@ class CoreFlowsTest extends TestCase
 
         $pirep = Pirep::query()->firstOrFail();
         $this->assertSame('cargo', $pirep->flight_type);
-        $this->assertSame('kg', $pirep->fare_unit);
-        $this->assertSame($storedLbs, (int) $pirep->class_capacity);
+        $this->assertSame('kg', $pirep->cargoDisplayUnit());
         $this->assertSame(Weight::toLbs(30000, 'kg'), (int) $pirep->cargo_lbs);
         $this->assertSame('30,000 kg cargo', $pirep->payload_label);
 
-        // Kilo inputs must never convert to more pounds than the stored limit.
-        $this->assertSame(453, Weight::maxInputForLbs(1000, 'kg'));
-        $this->assertLessThanOrEqual(1000, Weight::toLbs(453, 'kg'));
-        $this->assertGreaterThan(1000, Weight::toLbs(454, 'kg'));
+        // Cargo display follows the airframe's current weight unit; no unit snapshot is kept.
+        $cargoPlane->update(['weight_unit' => 'lbs']);
+        $this->assertSame('lbs', $pirep->fresh()->cargoDisplayUnit());
     }
 }

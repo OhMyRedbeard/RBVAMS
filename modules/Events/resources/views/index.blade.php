@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot events</p>
             <h1 class="rb-page-title">Events</h1>
-            <p class="rb-page-lead">Fly-ins, group flights and community nights. See what is coming up and RSVP from your pilot account so the crew knows who to expect.</p>
+            <p class="rb-page-lead">Fly-ins, group flights and community nights. Come fly with us!</p>
         </div>
     </section>
 
@@ -17,7 +17,7 @@
                 <div class="rb-empty">
                     <div class="rb-empty-icon"><i class="bi bi-calendar-event"></i></div>
                     <h3>No events on the calendar yet</h3>
-                    <p>The airline has not published any events yet. Check back soon, or explore the route board and tours in the meantime.</p>
+                    <p>Check back soon for upcoming events.</p>
                     <div class="d-flex flex-wrap justify-content-center gap-2">
                         <a class="btn rb-btn-primary" href="{{ route('schedules.index') }}"><i class="bi bi-signpost-2" aria-hidden="true"></i> Explore schedules</a>
                         @if (module_enabled('tours'))

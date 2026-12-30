@@ -5,38 +5,20 @@
 @section('content')
     @php
         $isBookingFixed = $selectedBooking !== null;
-        $scheduleFixed = $schedule !== null;
         $oldPassengers = old('passengers');
         $oldCargo = old('cargo_weight');
         $selectedAirframeModel = $airframes->firstWhere('id', (int) $selectedAirframe);
-        $selectedClass = $isBookingFixed ? $selectedBooking->airframeClass : null;
-        $selectedClassId = (string) old('airframe_class_id', $selectedClassId);
-        $displayFareCode = $selectedBooking?->fare_code ?: $selectedClass?->code;
-        $displayFareName = $selectedBooking?->fare_name ?: $selectedClass?->name;
-        $displayFarePrice = $selectedBooking?->fare_price ?? $selectedClass?->price;
-        $displayFareUnit = $selectedBooking ? $selectedBooking->fareUnitLabel() : $selectedClass?->unitLabel();
-        $selectedClassForCapacity = $airframes->flatMap(fn ($airframe) => $airframe->classes)->firstWhere('id', (int) $selectedClassId);
-        $capacityAirframe = $isBookingFixed
-            ? $selectedBooking->airframeType
-            : ($selectedClassForCapacity?->airframeType ?? $selectedAirframeModel);
-        $initialCargoLbs = $isBookingFixed
-            ? (int) $selectedBooking->class_capacity
-            : (int) ($capacityAirframe?->cargo_capacity_lbs ?? 0);
-        $initialSeats = $isBookingFixed
-            ? (int) $selectedBooking->class_capacity
-            : (int) ($capacityAirframe?->passenger_capacity ?? 0);
-        $initialCargoUnit = $isBookingFixed && in_array($selectedBooking->fare_unit, ['kg', 'lbs'], true)
-            ? $selectedBooking->fare_unit
-            : ($capacityAirframe?->weightUnit() ?? \App\Support\Weight::UNIT_LBS);
-        $initialCargoMax = $initialCargoLbs ? \App\Support\Weight::maxInputForLbs($initialCargoLbs, $initialCargoUnit) : \App\Support\Weight::maxInput($initialCargoUnit);
-        $weightUnitLabel = $weightUnitLabel ?? weight_unit_label($initialCargoUnit);
+        $payloadAirframe = $isBookingFixed ? $selectedBooking->airframeType : $selectedAirframeModel;
+        $cargoUnit = $payloadAirframe?->weightUnit() ?? \App\Support\Weight::UNIT_LBS;
+        $cargoMaxInput = \App\Support\Weight::maxInput($cargoUnit);
+        $weightUnitLabel = weight_unit_label($cargoUnit);
     @endphp
 
     <section class="rb-page-head">
         <div class="container">
             <p class="rb-page-eyebrow">Pilot reports</p>
             <h1 class="rb-page-title">File a PIREP</h1>
-            <p class="rb-page-lead">Tell us about the flight you flew. When an administrator approves it, its city pair joins the schedules once and the selected class is kept with the report.</p>
+            <p class="rb-page-lead">Tell us about your flight. Once it is approved, the route is added to the schedules.</p>
         </div>
     </section>
 
@@ -47,7 +29,7 @@
                     <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                     <div>
                         <strong>PIREP {{ session('pirep_submitted') }} received.</strong>
-                        It is pending review. Once an administrator approves it, its route joins the schedules and its class details are saved with the report.
+                        It is waiting for review. We will add the route to the schedules once it is approved.
                     </div>
                 </div>
             @endif
@@ -61,8 +43,7 @@
                     <div class="rb-panel rb-form">
                         <h2 class="rb-panel-title">Flight report</h2>
                         <p class="rb-panel-sub">
-                            Fields marked with <span class="text-danger">*</span> are required. This PIREP is filed for your pilot account:
-                            <strong>{{ $pilot->name }}</strong> &middot; {{ $pilot->email }}.
+                            Fields marked with <span class="text-danger">*</span> are required. Filing as <strong>{{ $pilot->name }}</strong>.
                         </p>
 
                         <form method="POST" action="{{ route('pireps.store') }}" novalidate>
@@ -77,8 +58,8 @@
                                         <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
                                         <div>
                                             Filing against booking <strong>{{ $selectedBooking->reference }}</strong>
-                                            ({{ $selectedBooking->flight_number }} &middot; {{ $selectedBooking->airframe_name }} &middot; {{ $selectedBooking->classLabel() }}).
-                                            The route and fare class come from the booking.
+                                            ({{ $selectedBooking->flight_number }} &middot; {{ $selectedBooking->airframe_name }}).
+                                            We will use the route and aircraft from your booking.
                                         </div>
                                     </div>
                                     <a class="rb-link-arrow small" href="{{ route('pireps.create') }}">File without linking this booking</a>
@@ -88,14 +69,14 @@
                                         <option value="">No linked booking</option>
                                         @foreach ($bookings as $booking)
                                             <option value="{{ $booking->id }}" @selected((string) old('booking_id') === (string) $booking->id)>
-                                                {{ $booking->reference }} &middot; {{ $booking->flight_number }} &middot; {{ $booking->schedule?->departureAirport?->icao }} &rarr; {{ $booking->schedule?->arrivalAirport?->icao }} &middot; {{ $booking->classLabel() }}
+                                                {{ $booking->reference }} &middot; {{ $booking->flight_number }} &middot; {{ $booking->departureAirport?->icao }} &rarr; {{ $booking->arrivalAirport?->icao }} &middot; {{ $booking->isCargo() ? 'Cargo' : 'Passenger' }}
                                             </option>
                                         @endforeach
                                     </select>
                                     @error('booking_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    <div class="form-text">Linking a booking marks it as flown and removes it from your WingACARS bids. The booking sets the flight type and fare class.</div>
+                                    <div class="form-text">Linking a booking marks it as flown and removes it from WingACARS.</div>
                                 @else
-                                    <p class="rb-panel-sub mb-0">You have no open bookings. You can still file a PIREP by hand below, or <a href="{{ route('book.index') }}">book a flight</a> first.</p>
+                                    <p class="rb-panel-sub mb-0">You have no open bookings. You can still file a PIREP below, or <a href="{{ route('book.index') }}">book a flight</a> first.</p>
                                 @endif
                             </div>
 
@@ -114,18 +95,10 @@
                                             @foreach ($airframes as $airframe)
                                                 <option value="{{ $airframe->id }}"
                                                     data-type="{{ $airframe->type }}"
-                                                    data-seats="{{ $airframe->passenger_capacity }}"
-                                                    data-cargo="{{ $airframe->cargo_capacity_lbs ?? 0 }}"
-                                                    data-cargo-input="{{ weight_value($airframe->cargo_capacity_lbs, $airframe->weightUnit()) }}"
                                                     data-weight-unit="{{ $airframe->weightUnit() }}"
                                                     data-weight-label="{{ $airframe->weightLabel() }}"
                                                     @selected($selectedAirframe === (string) $airframe->id)>
-                                                    {{ $airframe->full_name }} &middot;
-                                                    @if ($airframe->isCargo())
-                                                        Cargo &middot; {{ $airframe->hasCargoCapacity() ? weight($airframe->cargo_capacity_lbs, $airframe->weightUnit()).' capacity' : 'cargo capacity not set' }}
-                                                    @else
-                                                        Passenger &middot; {{ $airframe->passenger_capacity }} seats
-                                                    @endif
+                                                    {{ $airframe->full_name }} &middot; {{ $airframe->isCargo() ? 'Cargo' : 'Passenger' }} &middot; {{ $airframe->weightLabel() }}
                                                 </option>
                                             @endforeach
                                         </select>
@@ -166,74 +139,29 @@
                                         </select>
                                         <div class="form-text">
                                             @if ($isBookingFixed)
-                                                Set by the booking.
-                                            @elseif ($scheduleFixed)
-                                                Set by the route schedule and the selected aircraft.
+                                                From your booking.
                                             @else
-                                                Set by the selected airframe type.
+                                                From the aircraft you select.
                                             @endif
                                         </div>
                                         @error('flight_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                     </div>
 
-                                    <div class="col-md-8">
-                                        <label class="rb-label" for="airframe_class_id">Fare class</label>
-                                        @if ($isBookingFixed)
-                                            @if ($selectedBooking->airframe_class_id)
-                                                <input type="hidden" name="airframe_class_id" value="{{ $selectedBooking->airframe_class_id }}">
-                                            @endif
-                                            <input type="text" id="airframe_class_id" value="{{ $displayFareCode ? $displayFareCode.' · ' : '' }}{{ $displayFareName ?: 'Fare not recorded' }}{{ $displayFarePrice !== null ? ' — '.money($displayFarePrice).' '.$displayFareUnit : '' }}" class="form-control" disabled>
-                                            @if ($effectiveType === 'cargo' && $initialCargoLbs)
-                                                <div class="form-text">Aircraft total capacity: {{ weight($initialCargoLbs, $initialCargoUnit) }}. Set by the booking.</div>
-                                            @elseif ($effectiveType !== 'cargo' && $initialSeats)
-                                                <div class="form-text">Aircraft total capacity: {{ number_format($initialSeats) }} seats. Set by the booking.</div>
-                                            @endif
-                                        @else
-                                            <select name="airframe_class_id" id="airframe_class_id" class="form-select @error('airframe_class_id') is-invalid @enderror">
-                                                <option value="">Choose the aircraft first, then a class…</option>
-                                                @foreach ($airframes as $airframe)
-                                                    @foreach ($airframe->classes as $class)
-                                                        <option value="{{ $class->id }}"
-                                                            data-airframe="{{ $airframe->id }}"
-                                                            data-code="{{ $class->code }}"
-                                                            data-type="{{ $class->type }}"
-                                                            data-price-label="{{ money($class->price).' '.$class->unitLabel() }}"
-                                                            @selected($selectedClassId === (string) $class->id)>
-                                                            {{ $airframe->icao_code }} &middot; {{ $class->code }} · {{ $class->name }} — {{ money($class->price) }} {{ $class->unitLabel() }}
-                                                        </option>
-                                                    @endforeach
-                                                @endforeach
-                                            </select>
-                                            <div class="form-text">Classes and prices come from the selected airframe type (Admin &rarr; Fleet). Total capacity and weight unit come from the airframe. The selected class is kept as the fare snapshot.</div>
-                                        @endif
-                                        @error('airframe_class_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    </div>
-
                                     <div class="col-md-4 {{ $effectiveType === 'cargo' ? 'd-none' : '' }}" id="passenger-fields">
                                         <label class="rb-label" for="passengers">Passengers carried <span class="text-danger" aria-hidden="true">*</span></label>
                                         <div class="input-group">
-                                            <input type="number" name="passengers" id="passengers" value="{{ $oldPassengers }}" min="1" max="{{ $initialSeats ?: 1000 }}" step="1" class="form-control @error('passengers') is-invalid @enderror" placeholder="142">
+                                            <input type="number" name="passengers" id="passengers" value="{{ $oldPassengers }}" min="1" max="1000" step="1" class="form-control @error('passengers') is-invalid @enderror" placeholder="142">
                                             <span class="input-group-text">pax</span>
                                             @error('passengers') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                        </div>
-                                        <div class="form-text" id="passenger-capacity-note">
-                                            Cannot exceed the aircraft total capacity{{ $initialSeats ? ' of '.number_format($initialSeats).' seats' : '' }}.
                                         </div>
                                     </div>
 
                                     <div class="col-md-4 {{ $effectiveType === 'cargo' ? '' : 'd-none' }}" id="cargo-fields">
                                         <label class="rb-label" for="cargo_weight">Cargo carried <span class="text-danger" aria-hidden="true">*</span></label>
                                         <div class="input-group">
-                                            <input type="number" name="cargo_weight" id="cargo_weight" value="{{ $oldCargo }}" min="1" max="{{ $initialCargoMax }}" step="1" class="form-control @error('cargo_weight') is-invalid @enderror" placeholder="18000">
+                                            <input type="number" name="cargo_weight" id="cargo_weight" value="{{ $oldCargo }}" min="1" max="{{ $cargoMaxInput }}" step="1" class="form-control @error('cargo_weight') is-invalid @enderror" placeholder="18000">
                                             <span class="input-group-text" id="cargo-unit-label">{{ $weightUnitLabel }}</span>
                                             @error('cargo_weight') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                        </div>
-                                        <div class="form-text" id="cargo-capacity-note">
-                                            @if ($initialCargoLbs)
-                                                Maximum {{ weight($initialCargoLbs, $initialCargoUnit) }} for this aircraft.
-                                            @else
-                                                Cannot exceed the selected aircraft's total cargo capacity.
-                                            @endif
                                         </div>
                                     </div>
 
@@ -272,7 +200,7 @@
                                         @error('arrival') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                     </div>
                                 </div>
-                                <div class="form-text mt-2">Departure and arrival must be different. The city pair is treated as one direction: KDTW &rarr; KDCA and KDCA &rarr; KDTW are separate schedules.</div>
+                                <div class="form-text mt-2">Departure and arrival must be different. Each direction is its own route: KDTW &rarr; KDCA and KDCA &rarr; KDTW are separate.</div>
                             </div>
 
                             <div class="rb-fieldset">
@@ -283,7 +211,7 @@
                             </div>
 
                             <div class="rb-form-actions justify-content-between mt-4">
-                                <span class="rb-form-note">Submitting sends this report for administrator review under your pilot account.</span>
+                                <span class="rb-form-note">We will send your PIREP to the administrators for review.</span>
                                 <button type="submit" class="btn rb-btn-primary btn-lg" @disabled($airframes->isEmpty())>
                                     <i class="bi bi-send" aria-hidden="true"></i> Submit PIREP for review
                                 </button>
@@ -295,27 +223,27 @@
                 <div class="col-lg-4">
                     <div class="rb-panel mb-4">
                         <h2 class="rb-panel-title">What happens next?</h2>
-                        <p class="rb-panel-sub">Every manual PIREP is checked by an administrator before it changes schedules. WingACARS flights use the same review queue.</p>
+                        <p class="rb-panel-sub">An administrator reviews every PIREP, from here or from WingACARS.</p>
                         <div class="rb-steps">
                             <div class="rb-step">
                                 <span class="rb-step-num">1</span>
                                 <div>
                                     <h4>You submit the report</h4>
-                                    <p>It enters the admin review queue under your pilot account. If it is linked to a booking, that booking is marked as flown.</p>
+                                    <p>Your PIREP goes to the review queue. If it is linked to a booking, that booking is marked as flown.</p>
                                 </div>
                             </div>
                             <div class="rb-step">
                                 <span class="rb-step-num">2</span>
                                 <div>
                                     <h4>An administrator reviews it</h4>
-                                    <p>The report is checked and either approved or rejected with an optional note.</p>
+                                    <p>They approve it or reject it, with a note if needed.</p>
                                 </div>
                             </div>
                             <div class="rb-step">
                                 <span class="rb-step-num">3</span>
                                 <div>
-                                    <h4>Route and fare class are recorded</h4>
-                                    <p>Approval adds the city pair to schedules once and keeps the selected class and payload with the report.</p>
+                                    <h4>The route is added</h4>
+                                    <p>Once approved, the route joins the schedules.
                                 </div>
                             </div>
                         </div>
@@ -324,10 +252,10 @@
                     <div class="rb-panel">
                         <h2 class="rb-panel-title">Good to know</h2>
                         <ul class="rb-mini-list mt-3">
-                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Passenger count cannot exceed the airframe's total seat capacity. Cargo weight cannot exceed the airframe's total cargo capacity.</span></li>
-                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Classes are set by aircraft type: F First, J Business, W Premium Economy and Y Economy per seat, or C Cargo per the airframe's weight unit (kg or lb).</span></li>
-                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Repeat PIREPs on an existing city pair never duplicate the schedule.</span></li>
-                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Flying with WingACARS? File automatically from the app instead using your API key.</span></li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Passenger count and cargo carried are saved with your report.</span></li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Passenger aircraft carry passengers. Cargo aircraft carry cargo.</span></li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Flying the same route again will not duplicate the schedule.</span></li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Flying with WingACARS? You can file straight from the app.</span></li>
                         </ul>
                     </div>
                 </div>
@@ -344,40 +272,16 @@
     const passengerFields = document.getElementById('passenger-fields');
     const cargoFields = document.getElementById('cargo-fields');
     const airframeSelect = document.getElementById('airframe_type_id');
-    const classSelect = document.getElementById('airframe_class_id');
-    const passengersInput = document.getElementById('passengers');
-    const passengerNote = document.getElementById('passenger-capacity-note');
     const cargoInput = document.getElementById('cargo_weight');
-    const cargoNote = document.getElementById('cargo-capacity-note');
     const cargoUnitLabel = document.getElementById('cargo-unit-label');
     const bookingFixed = @json($isBookingFixed);
-    let weightLabel = @json($weightUnitLabel);
-    const maxLbsLimit = @json(\App\Support\Weight::MAX_LBS);
-    const lbsPerKg = @json(\App\Support\Weight::LBS_PER_KG);
+    const cargoMaxKg = @json(\App\Support\Weight::maxInput(\App\Support\Weight::UNIT_KG));
+    const cargoMaxLbs = @json(\App\Support\Weight::maxInput(\App\Support\Weight::UNIT_LBS));
 
     if (!typeField) return;
 
-    const classOptions = classSelect
-        ? Array.from(classSelect.options)
-            .filter(function (option) { return option.value !== ''; })
-            .map(function (option) {
-                return {
-                    id: option.value,
-                    label: option.textContent.trim(),
-                    data: Object.assign({}, option.dataset),
-                };
-            })
-        : [];
-    const initialClassId = classSelect ? classSelect.value : '';
-
     function currentType() {
         return typeField.value === 'cargo' ? 'cargo' : 'passenger';
-    }
-
-    function selectedClassOption() {
-        if (!classSelect || !classSelect.value) return null;
-        const option = classSelect.options[classSelect.selectedIndex];
-        return option && option.value ? option.dataset : null;
     }
 
     function syncPayload() {
@@ -387,97 +291,20 @@
         if (typeDisplay) typeDisplay.value = cargo ? 'cargo' : 'passenger';
     }
 
-    function maxForLbs(lbs) {
-        let kg = Math.max(0, Math.round(lbs / lbsPerKg));
-
-        while (kg > 0 && Math.round(kg * lbsPerKg) > lbs) {
-            kg--;
-        }
-        while (Math.round((kg + 1) * lbsPerKg) <= lbs) {
-            kg++;
-        }
-
-        return kg;
-    }
-
-    function syncCapacity() {
+    function syncWeightUnit() {
         if (bookingFixed) return;
 
         const airframeOption = airframeSelect && airframeSelect.value
             ? airframeSelect.options[airframeSelect.selectedIndex].dataset
             : null;
         const unit = (airframeOption && airframeOption.weightUnit === 'kg') ? 'kg' : 'lbs';
-        weightLabel = unit === 'kg' ? 'kg' : 'lb';
 
         if (cargoUnitLabel) {
-            cargoUnitLabel.textContent = weightLabel;
+            cargoUnitLabel.textContent = unit === 'kg' ? 'kg' : 'lb';
         }
-
-        if (currentType() === 'cargo') {
-            const cargoLbs = airframeOption ? parseInt(airframeOption.cargo || '0', 10) : 0;
-            const maxInput = cargoLbs > 0
-                ? (unit === 'kg' ? maxForLbs(cargoLbs) : cargoLbs)
-                : 0;
-
-            if (cargoInput) {
-                cargoInput.max = String(maxInput > 0 ? maxInput : maxForLbs(maxLbsLimit));
-            }
-            if (cargoNote) {
-                if (maxInput > 0) {
-                    cargoNote.textContent = 'Maximum ' + maxInput.toLocaleString() + ' ' + weightLabel + ' for this aircraft.';
-                } else {
-                    cargoNote.textContent = 'This airframe has no total cargo capacity configured.';
-                }
-            }
-        } else {
-            const maxSeats = airframeOption ? parseInt(airframeOption.seats || '0', 10) : 0;
-
-            if (passengersInput && maxSeats > 0) {
-                passengersInput.max = String(maxSeats);
-            }
-            if (passengerNote) {
-                if (maxSeats > 0) {
-                    passengerNote.textContent = 'Maximum ' + maxSeats.toLocaleString() + ' seats for this aircraft.';
-                } else {
-                    passengerNote.textContent = 'Cannot exceed the aircraft total capacity.';
-                }
-            }
+        if (cargoInput) {
+            cargoInput.max = String(unit === 'kg' ? cargoMaxKg : cargoMaxLbs);
         }
-    }
-
-    function renderClassOptions(preserveValue) {
-        if (!classSelect) return;
-        if (!airframeSelect) return;
-
-        const airframeId = airframeSelect.value;
-        const previous = preserveValue !== undefined ? preserveValue : classSelect.value;
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = airframeId ? 'Choose a fare class…' : 'Choose the aircraft first, then a class…';
-
-        classSelect.innerHTML = '';
-        classSelect.appendChild(placeholder);
-
-        classOptions
-            .filter(function (item) { return item.data.airframe === airframeId; })
-            .forEach(function (item) {
-                const option = document.createElement('option');
-                option.value = item.id;
-                option.textContent = item.label;
-                Object.keys(item.data).forEach(function (key) {
-                    option.dataset[key] = item.data[key];
-                });
-                if (item.id === previous) {
-                    option.selected = true;
-                }
-                classSelect.appendChild(option);
-            });
-
-        if (!classSelect.value && classSelect.options.length === 2) {
-            classSelect.selectedIndex = 1;
-        }
-
-        syncCapacity();
     }
 
     if (airframeSelect) {
@@ -487,21 +314,13 @@
                 const airframeType = option && option.dataset ? option.dataset.type : '';
                 typeField.value = airframeType === 'cargo' ? 'cargo' : 'passenger';
                 syncPayload();
-                renderClassOptions('');
-                syncCapacity();
+                syncWeightUnit();
             }
         });
     }
 
-    if (classSelect) {
-        classSelect.addEventListener('change', syncCapacity);
-        if (airframeSelect && airframeSelect.value) {
-            renderClassOptions(initialClassId);
-        }
-    }
-
     syncPayload();
-    syncCapacity();
+    syncWeightUnit();
 })();
 </script>
 @endpush

@@ -41,7 +41,9 @@ class SimBriefService
      * Find the SimBrief variants for an ICAO aircraft type code.
      *
      * SimBrief groups airframe variants by ICAO type and stores each variant's
-     * options under airframe_options (name, engines, wgtunits, maxpax, maxcargo).
+     * options under airframe_options (name, engines, wgtunits, maxpax, maxcargo,
+     * maxfuel). Cruise speed comes from aircraft_speed; range is estimated from
+     * the variant's fuel load, cruise fuel flow and cruise speed.
      *
      * @return array{icao: string, manufacturer: string, name: string, is_cargo: bool, options: array<int, array<string, mixed>>}|null
      */
@@ -90,7 +92,7 @@ class SimBriefService
                 continue;
             }
 
-            $options[] = $this->formatVariant((array) ($airframe['airframe_options'] ?? []), $airframe, (int) $index, $topName, $isCargo);
+            $options[] = $this->formatVariant((array) ($airframe['airframe_options'] ?? []), $airframe, (int) $index, $topName, $isCargo, $entry);
         }
 
         return [
@@ -105,39 +107,41 @@ class SimBriefService
     /**
      * @param  array<string, mixed>  $options
      * @param  array<string, mixed>  $airframe
+     * @param  array<string, mixed>  $entry
      * @return array<string, mixed>
      */
-    private function formatVariant(array $options, array $airframe, int $index, string $topName, bool $topLevelCargo): array
+    private function formatVariant(array $options, array $airframe, int $index, string $topName, bool $topLevelCargo, array $entry = []): array
     {
         $weightUnit = strtoupper(trim((string) ($options['wgtunits'] ?? 'LBS'))) === 'KGS'
             ? Weight::UNIT_KG
             : Weight::UNIT_LBS;
         $maxPax = (int) ($options['maxpax'] ?? $airframe['airframe_passengers'] ?? 0);
         $maxCargoRaw = $options['maxcargo'] ?? null;
-        $maxCargo = is_numeric($maxCargoRaw) && (int) $maxCargoRaw > 0 ? (int) $maxCargoRaw : null;
+        $hasCargoPayload = is_numeric($maxCargoRaw) && (float) $maxCargoRaw > 0;
 
         // Many cargo variants leave maxcargo empty. Derive a payload from the
         // SimBrief maximum zero fuel weight and operating empty weight instead.
-        if ($maxCargo === null) {
+        if (! $hasCargoPayload) {
             $mzfw = is_numeric($options['mzfw'] ?? null) ? (float) $options['mzfw'] : null;
             $oew = is_numeric($options['oew'] ?? null) ? (float) $options['oew'] : null;
-
-            if ($mzfw !== null && $oew !== null) {
-                $payload = (int) round($mzfw - $oew);
-                $maxCargo = $payload > 0 ? $payload : null;
-            }
+            $hasCargoPayload = $mzfw !== null && $oew !== null && ($mzfw - $oew) > 0;
         }
 
         // Some freighter, preighter and quick-change variants sit under a
         // passenger ICAO type. Treat a variant with no seats and a payload as cargo.
-        $isCargo = $topLevelCargo || ($maxPax <= 0 && $maxCargo !== null);
+        $isCargo = $topLevelCargo || ($maxPax <= 0 && $hasCargoPayload);
+        $airframeId = $this->airframeId($airframe);
 
-        if ($maxCargo !== null && $isCargo) {
-            $maxCargo = min($maxCargo, Weight::maxInput($weightUnit));
-        }
+        $cruiseSpeedKts = $this->cruiseSpeedKts((string) ($entry['aircraft_speed'] ?? ''));
+        $maxFuel = is_numeric($options['maxfuel'] ?? null) ? (float) $options['maxfuel'] : null;
+        $fuelFlow = $weightUnit === Weight::UNIT_KG
+            ? (float) ($entry['aircraft_fuelflow_kgs'] ?? 0)
+            : (float) ($entry['aircraft_fuelflow_lbs'] ?? 0);
+        $rangeNm = $this->rangeNm($maxFuel, $fuelFlow, $cruiseSpeedKts);
 
         return [
             'index' => $index,
+            'airframe_id' => $airframeId,
             'name' => trim((string) ($options['name'] ?? $airframe['airframe_name'] ?? $topName)),
             'aircraft_name' => trim((string) ($airframe['airframe_name'] ?? $topName)),
             'engines' => trim((string) ($options['engines'] ?? $airframe['airframe_engines'] ?? '')),
@@ -146,9 +150,66 @@ class SimBriefService
             'weight_unit' => $weightUnit,
             'weight_label' => Weight::label($weightUnit),
             'is_cargo' => $isCargo,
-            'max_pax' => (! $isCargo && $maxPax > 0) ? $maxPax : null,
-            'max_cargo' => $isCargo ? $maxCargo : null,
+            'range_nm' => $rangeNm,
+            'cruise_speed_kts' => $cruiseSpeedKts,
         ];
+    }
+
+    /**
+     * Public SimBrief variant identifier in the "pilot_id_airframe_id" format.
+     *
+     * @param  array<string, mixed>  $airframe
+     */
+    private function airframeId(array $airframe): ?string
+    {
+        $pilotId = $airframe['pilot_id'] ?? null;
+        $variantId = $airframe['airframe_id'] ?? null;
+
+        if (! is_scalar($pilotId) || is_bool($pilotId) || ! is_scalar($variantId) || is_bool($variantId)) {
+            return null;
+        }
+
+        $pilotId = trim((string) $pilotId);
+        $variantId = trim((string) $variantId);
+
+        return $pilotId !== '' && $variantId !== '' ? $pilotId.'_'.$variantId : null;
+    }
+
+    /**
+     * Convert SimBrief's aircraft_speed value to a cruise speed in knots.
+     * Mach values use the standard speed of sound at 35,000 ft.
+     */
+    private function cruiseSpeedKts(string $speed): ?int
+    {
+        $speed = trim($speed);
+
+        if (preg_match('/Mach\s*([0-9.]+)/i', $speed, $matches)) {
+            $kts = (float) $matches[1] * 576.4186;
+        } elseif (preg_match('/([0-9.]+)\s*(?:KIAS|KTAS|KTS?)/i', $speed, $matches)) {
+            $kts = (float) $matches[1];
+        } else {
+            return null;
+        }
+
+        $kts = (int) round($kts);
+
+        return ($kts >= 50 && $kts <= 1000) ? $kts : null;
+    }
+
+    /**
+     * Estimate still-air range from SimBrief fuel capacity and cruise fuel
+     * flow, keeping a 75-minute reserve and an 8% contingency margin.
+     */
+    private function rangeNm(?float $maxFuel, float $fuelFlow, ?int $cruiseSpeedKts): ?int
+    {
+        if ($maxFuel === null || $maxFuel <= 0 || $fuelFlow <= 0 || $cruiseSpeedKts === null) {
+            return null;
+        }
+
+        $hours = max(0.0, ($maxFuel / $fuelFlow) - 1.25);
+        $nm = (int) round($hours * $cruiseSpeedKts * 0.92);
+
+        return $nm >= 50 ? min(20000, $nm) : null;
     }
 
     /**
@@ -162,14 +223,13 @@ class SimBriefService
             return null;
         }
 
-        $booking->loadMissing(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType']);
+        $booking->loadMissing(['departureAirport', 'arrivalAirport', 'airframeType']);
 
-        $schedule = $booking->schedule;
         $airframe = $booking->airframeType;
-        $departure = $schedule?->departureAirport;
-        $arrival = $schedule?->arrivalAirport;
+        $departure = $booking->departureAirport;
+        $arrival = $booking->arrivalAirport;
 
-        if ($schedule === null || $airframe === null || $departure === null || $arrival === null) {
+        if ($airframe === null || $departure === null || $arrival === null) {
             return null;
         }
 
@@ -182,10 +242,7 @@ class SimBriefService
         }
 
         $airline = strtoupper(trim((string) setting('airline.icao', 'RBV'))) ?: 'RBV';
-        $rawFlightNumber = strtoupper(trim((string) $booking->flight_number));
-        $flightNumber = preg_match('/(\d+)$/', $rawFlightNumber, $matches)
-            ? $matches[1]
-            : $schedule->numeric_flight_number;
+        $flightNumber = $booking->numericFlightNumber();
 
         $timestamp ??= now()->timestamp;
         $callbackUrl = route('book.simbrief.callback', ['booking' => $booking->reference]);
@@ -210,13 +267,10 @@ class SimBriefService
             'planformat' => 'lido',
         ];
 
-        if ($booking->isCargo() || $schedule->isCargo()) {
-            if ((int) $airframe->cargo_capacity_lbs > 0) {
-                $cargoInUnit = Weight::fromLbs((int) $airframe->cargo_capacity_lbs, $weightUnit);
-                $params['cargo'] = round($cargoInUnit / 1000, 3);
-            }
-        } else {
-            $params['pax'] = (int) $airframe->passenger_capacity;
+        $airframeId = trim((string) $airframe->simbrief_airframe_id);
+
+        if ($airframeId !== '') {
+            $params['airframe_id'] = $airframeId;
         }
 
         $params['apicode'] = $apiCode;

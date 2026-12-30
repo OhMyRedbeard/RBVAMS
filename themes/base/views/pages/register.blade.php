@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot center</p>
             <h1 class="rb-page-title">Create your pilot account</h1>
-            <p class="rb-page-lead">Join the crew in one step. Your account is ready right away, so you can book flights, file PIREPs and connect WingACARS.</p>
+            <p class="rb-page-lead">Join the crew and start flying.</p>
         </div>
     </section>
 
@@ -51,7 +51,7 @@
                             </div>
 
                             <div class="rb-form-actions justify-content-between">
-                                <span class="rb-form-note">No email confirmation is needed. You are signed in after you register.</span>
+                                <span class="rb-form-note">You are signed in right after you register.</span>
                                 <button type="submit" class="btn rb-btn-primary btn-lg">
                                     <i class="bi bi-person-plus" aria-hidden="true"></i> Create account
                                 </button>

@@ -3,13 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\AirframeClass;
 use App\Models\AirframeType;
 use App\Models\Booking;
 use App\Models\Pilot;
 use App\Models\Pirep;
 use App\Models\Schedule;
-use App\Models\ScheduleFare;
 use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +46,7 @@ class PirepController extends Controller
         $booking = Booking::query()
             ->where('id', (int) $data['flight_id'])
             ->where('pilot_id', $pilot->id)
-            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'scheduleFare', 'airframeType', 'airframeClass'])
+            ->with(['departureAirport', 'arrivalAirport'])
             ->first();
 
         if ($booking === null) {
@@ -73,9 +71,10 @@ class PirepController extends Controller
             }
         }
 
-        $schedule = $booking->schedule;
+        $departure = $booking->departureAirport;
+        $arrival = $booking->arrivalAirport;
 
-        if ($schedule === null || $schedule->departureAirport === null || $schedule->arrivalAirport === null) {
+        if ($departure === null || $arrival === null) {
             return ApiResponse::error('This bid is missing its route.', 422);
         }
 
@@ -92,127 +91,42 @@ class PirepController extends Controller
         $departureIcao = strtoupper(trim((string) $data['dpt_airport_id']));
         $arrivalIcao = strtoupper(trim((string) $data['arr_airport_id']));
 
-        if ($departureIcao !== strtoupper($schedule->departureAirport->icao) || $arrivalIcao !== strtoupper($schedule->arrivalAirport->icao)) {
+        if ($departureIcao !== strtoupper($departure->icao) || $arrivalIcao !== strtoupper($arrival->icao)) {
             return ApiResponse::error('The airports do not match the booked flight.', 422);
         }
 
-        $isCargo = ($schedule->flight_type ?: 'passenger') === Schedule::TYPE_CARGO;
+        $isCargo = $booking->isCargo();
         $type = $isCargo ? Schedule::TYPE_CARGO : Schedule::TYPE_PASSENGER;
-
-        $fare = null;
-        $fareName = null;
-        $fareCode = null;
-        $farePrice = null;
-        $fareUnit = null;
-        $airframeClassId = $booking->airframe_class_id;
-        $classCapacity = $booking->class_capacity ?: $aircraft->totalCapacity();
-        $class = $booking->airframeClass;
-
-        if ($class !== null && $class->type === $type) {
-            $airframeClassId = $class->id;
-            $fareName = $booking->fare_name ?: $class->name;
-            $fareCode = $booking->fare_code ?: $class->code;
-            $farePrice = $booking->fare_price ?? (string) $class->price;
-            $fareUnit = $booking->fare_unit ?: $class->unit();
-            $classCapacity = $booking->class_capacity ?: $aircraft->totalCapacity();
-        } elseif ($booking->fare_price !== null && ($booking->fare_type ?: $type) === $type) {
-            // Keep the fare snapshot on the booking if its class was deleted.
-            $fareName = $booking->fare_name ?: ($isCargo ? 'Cargo' : 'Economy');
-            $fareCode = $booking->fare_code;
-            $farePrice = (string) $booking->fare_price;
-            $fareUnit = $booking->fare_unit ?: ($isCargo ? '100lbs' : 'seat');
-        }
-
-        if ($farePrice === null) {
-            // Legacy booking created before airframe classes existed.
-            if ($booking->schedule_fare_id !== null) {
-                $candidate = $booking->scheduleFare ?? ScheduleFare::query()->find($booking->schedule_fare_id);
-
-                if ($candidate !== null && (int) $candidate->schedule_id === (int) $schedule->id && $candidate->type === $type) {
-                    $fare = $candidate;
-                    $fareName = $candidate->name;
-                    $farePrice = (string) $candidate->price;
-                    $fareUnit = $isCargo ? '100lbs' : 'seat';
-                }
-            }
-
-            if ($farePrice === null) {
-                $defaultClass = AirframeClass::query()
-                    ->where('airframe_type_id', $aircraft->id)
-                    ->whereIn('code', AirframeClass::codesForType($type))
-                    ->orderBy('price')
-                    ->first();
-
-                if ($defaultClass !== null) {
-                    $airframeClassId = $defaultClass->id;
-                    $fareName = $defaultClass->name;
-                    $fareCode = $defaultClass->code;
-                    $farePrice = (string) $defaultClass->price;
-                    $fareUnit = $defaultClass->unit();
-                    $classCapacity = $booking->class_capacity ?: $aircraft->totalCapacity();
-                } elseif ($isCargo) {
-                    $fareName = 'Cargo';
-                    $fareCode = AirframeClass::CODE_CARGO;
-                    $farePrice = Schedule::defaultCargoRateFor((int) $schedule->distance_nm);
-                    $fareUnit = '100lbs';
-                    $classCapacity = $aircraft->totalCapacity();
-                } else {
-                    $fareName = 'Economy';
-                    $fareCode = AirframeClass::CODE_ECONOMY;
-                    $farePrice = (string) ($schedule->base_fare ?: Schedule::defaultFareFor((int) $schedule->distance_nm));
-                    $fareUnit = 'seat';
-                    $classCapacity = $aircraft->totalCapacity();
-                }
-            }
-        }
-
-        if ($fareUnit === null) {
-            $fareUnit = $isCargo ? '100lbs' : 'seat';
-        }
-
-        if (! $classCapacity) {
-            $classCapacity = $aircraft->totalCapacity();
-        }
-
-        $pirepCargoLbs = $isCargo ? max(0, (int) $classCapacity) : null;
-        $pirepPassengers = $isCargo ? 0 : max(0, (int) $classCapacity);
 
         $plannedTime = isset($data['planned_flight_time']) && (float) $data['planned_flight_time'] > 0
             ? (int) round((float) $data['planned_flight_time'])
-            : $schedule->estimatedFlightTimeMinutes($aircraft);
+            : $booking->estimatedFlightTimeMinutes($aircraft);
         $plannedDistance = isset($data['planned_distance']) && (float) $data['planned_distance'] > 0
             ? (int) round((float) $data['planned_distance'])
-            : (int) $schedule->distance_nm;
+            : (int) $booking->distance_nm;
 
         $level = isset($data['level']) && (float) $data['level'] > 0
             ? (int) round((float) $data['level'])
             : null;
 
-        $pirep = DB::transaction(function () use ($booking, $pilot, $schedule, $aircraft, $data, $type, $isCargo, $fare, $airframeClassId, $fareCode, $fareName, $farePrice, $fareUnit, $classCapacity, $pirepCargoLbs, $pirepPassengers, $plannedTime, $plannedDistance, $level): Pirep {
+        $pirep = DB::transaction(function () use ($booking, $pilot, $departure, $arrival, $aircraft, $data, $type, $isCargo, $plannedTime, $plannedDistance, $level): Pirep {
             $pirep = Pirep::query()->create([
                 'pilot_id' => $pilot->id,
                 'pilot_name' => $pilot->name,
                 'pilot_email' => $pilot->email,
                 'booking_id' => $booking->id,
-                'schedule_id' => $schedule->id,
-                'schedule_fare_id' => $fare?->id,
-                'airframe_class_id' => $airframeClassId,
-                'fare_code' => $fareCode,
-                'fare_name' => $fareName,
-                'fare_price' => $farePrice,
-                'fare_unit' => $fareUnit,
-                'class_capacity' => $classCapacity,
+                'schedule_id' => $booking->schedule_id,
                 'flight_type' => $type,
-                'cargo_lbs' => $pirepCargoLbs,
+                'cargo_lbs' => $isCargo ? 0 : null,
                 'flight_number' => $booking->flight_number,
                 'airframe_type_id' => $aircraft->id,
                 'airframe_name' => $aircraft->full_name,
-                'departure_airport_id' => $schedule->departure_airport_id,
-                'arrival_airport_id' => $schedule->arrival_airport_id,
+                'departure_airport_id' => $departure->id,
+                'arrival_airport_id' => $arrival->id,
                 'flight_date' => now()->toDateString(),
                 'flight_time_minutes' => max(1, $plannedTime),
                 'distance_nm' => max(1, $plannedDistance),
-                'passengers' => $pirepPassengers,
+                'passengers' => 0,
                 'cruise_altitude_ft' => $level,
                 'route' => $data['route'] ?? null,
                 'planned_distance_nm' => max(1, $plannedDistance),

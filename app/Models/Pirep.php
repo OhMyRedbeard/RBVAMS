@@ -16,13 +16,6 @@ use Illuminate\Support\Str;
     'pilot_email',
     'booking_id',
     'schedule_id',
-    'schedule_fare_id',
-    'airframe_class_id',
-    'fare_code',
-    'fare_name',
-    'fare_price',
-    'fare_unit',
-    'class_capacity',
     'flight_type',
     'cargo_lbs',
     'flight_number',
@@ -95,8 +88,6 @@ class Pirep extends Model
             'passengers' => 'integer',
             'cruise_altitude_ft' => 'integer',
             'cargo_lbs' => 'integer',
-            'fare_price' => 'decimal:2',
-            'class_capacity' => 'integer',
             'planned_distance_nm' => 'integer',
             'planned_flight_time_minutes' => 'integer',
             'block_fuel' => 'integer',
@@ -152,16 +143,6 @@ class Pirep extends Model
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(Schedule::class);
-    }
-
-    public function scheduleFare(): BelongsTo
-    {
-        return $this->belongsTo(ScheduleFare::class);
-    }
-
-    public function airframeClass(): BelongsTo
-    {
-        return $this->belongsTo(AirframeClass::class);
     }
 
     public function airframeType(): BelongsTo
@@ -244,27 +225,12 @@ class Pirep extends Model
         return $hours.'h'.($minutes > 0 ? ' '.$minutes.'m' : '');
     }
 
-    public function fareUnitLabel(): string
-    {
-        if ($this->fare_unit) {
-            return fare_unit_label($this->fare_unit);
-        }
-
-        return $this->isCargo() ? 'per 100 lb' : 'per seat';
-    }
-
     /**
-     * Weight unit used when this PIREP shows a cargo weight. Saved fare
-     * snapshots keep their original unit; reports without one use the
-     * airframe's saved weight unit.
+     * Weight unit used when this PIREP shows a cargo weight.
      */
     public function cargoDisplayUnit(): string
     {
-        return match ($this->fare_unit) {
-            'kg' => 'kg',
-            'lbs', '100lbs' => 'lbs',
-            default => $this->airframeType?->weightUnit() ?? Weight::UNIT_LBS,
-        };
+        return $this->airframeType?->weightUnit() ?? Weight::UNIT_LBS;
     }
 
     public function cargoDisplayWeight(): int

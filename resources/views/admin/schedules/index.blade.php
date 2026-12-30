@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> Schedules</p>
             <h2>Schedules</h2>
-            <p>Built by approved PIREPs, one row per unique departure/arrival pair. Each schedule sells one flight type: passenger seats or cargo space. Open <strong>Settings</strong> to switch the flight type. Fare classes, capacities and prices are set on each airframe type in <strong>Fleet</strong>.</p>
+            <p>Built by approved PIREPs, one row per unique departure/arrival pair. Each schedule has one flight type: passenger or cargo. Use <strong>Settings</strong> on a row to switch the flight type. Weight unit and SimBrief variant come from each airframe type in <strong>Fleet</strong>.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-outline" href="{{ route('admin.pireps.index', ['status' => 'pending']) }}">
@@ -23,7 +23,7 @@
     <div class="adm-alert adm-alert-warning">
         <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
         <div>
-            Schedules do not set prices. Each airframe type has its own total capacity, weight unit and standard classes in <strong>Fleet</strong>: total capacity comes from SimBrief, and standard prices are filled automatically when the airframe is added. F, J, W and Y are priced per seat, and C is priced per the airframe's kg or lb. The public board shows the cheapest class in the fleet for the schedule type.
+            Each matching airframe type uses its own weight unit and SimBrief variant from <strong>Fleet</strong>. Passenger schedules use passenger aircraft. Cargo schedules use cargo aircraft.
         </div>
     </div>
 
@@ -55,7 +55,6 @@
                                 <th scope="col">City pair</th>
                                 <th scope="col">Distance</th>
                                 <th scope="col">Type</th>
-                                <th scope="col">Cheapest class</th>
                                 <th scope="col">Approved PIREPs</th>
                                 <th scope="col">Bookings</th>
                                 <th scope="col" class="text-end">Settings</th>
@@ -65,7 +64,6 @@
                             @foreach ($schedules as $schedule)
                                 @php
                                     $flightCount = $flightCounts[$schedule->departure_airport_id.'-'.$schedule->arrival_airport_id] ?? 0;
-                                    $starting = $schedule->cheapestClass();
                                 @endphp
                                 <tr>
                                     <td><span class="adm-badge adm-badge-accent adm-mono">{{ $schedule->flight_number }}</span></td>
@@ -81,15 +79,6 @@
                                             <i class="bi {{ $schedule->isCargo() ? 'bi-box-seam' : 'bi-people' }}" aria-hidden="true"></i>
                                             {{ $schedule->flight_type_label }}
                                         </span>
-                                    </td>
-                                    <td>
-                                        @if ($starting)
-                                            <div class="adm-cell-title">{{ money($starting->price) }} <span class="fw-normal text-muted small">{{ $starting->unitLabel() }}</span></div>
-                                            <div class="adm-cell-sub">{{ $starting->code }} &middot; {{ $starting->name }} ({{ $starting->airframeType?->icao_code }})</div>
-                                        @else
-                                            <span class="adm-badge adm-badge-pending">No {{ $schedule->isCargo() ? 'cargo' : 'passenger' }} classes set</span>
-                                            <div class="adm-cell-sub">Add them in Fleet</div>
-                                        @endif
                                     </td>
                                     <td class="text-nowrap">{{ $flightCount }} {{ \Illuminate\Support\Str::plural('flight', $flightCount) }}</td>
                                     <td class="text-nowrap">{{ $schedule->bookings_count }} {{ \Illuminate\Support\Str::plural('booking', $schedule->bookings_count) }}</td>

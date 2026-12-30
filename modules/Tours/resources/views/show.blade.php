@@ -39,13 +39,13 @@
                         @if ($tour->description)
                             <div class="rb-prose mt-3">{!! nl2br(e($tour->description)) !!}</div>
                         @else
-                            <p class="rb-text-soft mt-3 mb-0">Fly each leg in any order, in your own time. File a PIREP after every flight and your progress on this page updates when the PIREP is approved.</p>
+                            <p class="rb-text-soft mt-3 mb-0">Fly each leg in any order, at your own pace. Your progress updates when your PIREP is approved.</p>
                         @endif
                     </article>
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <h2 class="rb-subhead mb-0">Tour legs</h2>
-                        <span class="rb-form-note">A leg counts once an approved PIREP shows that city pair.</span>
+                        <span class="rb-form-note">Fly a leg and file a PIREP to mark it done.</span>
                     </div>
 
                     <ol class="rb-tour-legs">
@@ -122,7 +122,7 @@
                         <h2 class="rb-panel-title">Your tour progress</h2>
 
                         @if ($currentPilot && $progress && $pilot)
-                            <p class="rb-panel-sub">Signed in as <strong>{{ $pilot['name'] }}</strong>. We compare the tour legs with your approved flights and mark the legs you have flown.</p>
+                            <p class="rb-panel-sub">Signed in as <strong>{{ $pilot['name'] }}</strong>.</p>
 
                             <div class="rb-progress-head">
                                 <div>
@@ -143,14 +143,14 @@
                             </div>
 
                             @if ($progress['completed'] === $progress['total'] && $progress['total'] > 0)
-                                <p class="rb-panel-sub mt-3 mb-0"><i class="bi bi-stars me-1" aria-hidden="true"></i>You have flown every leg of this tour. Outstanding work.</p>
+                                <p class="rb-panel-sub mt-3 mb-0"><i class="bi bi-stars me-1" aria-hidden="true"></i>You have finished this tour. Great work!</p>
                             @elseif ($progress['completed'] === 0)
-                                <p class="rb-panel-sub mt-3 mb-0">No legs on this tour yet. File a PIREP for the first leg and it will appear here after approval.</p>
+                                <p class="rb-panel-sub mt-3 mb-0">No legs yet. File your first PIREP to get started.</p>
                             @else
                                 <p class="rb-panel-sub mt-3 mb-0">{{ $progress['total'] - $progress['completed'] }} {{ \Illuminate\Support\Str::plural('leg', $progress['total'] - $progress['completed']) }} to go. Keep going!</p>
                             @endif
                         @else
-                            <p class="rb-panel-sub">Sign in to your pilot account to see which legs of this tour you have flown. Only approved PIREPs count.</p>
+                            <p class="rb-panel-sub">Sign in to track your progress on this tour.</p>
                             <a class="btn rb-btn-primary w-100" href="{{ route('pilot.login') }}">
                                 <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in to track progress
                             </a>
@@ -167,10 +167,6 @@
                             <div class="rb-detail-item">
                                 <span>Legs</span>
                                 <strong>{{ $tour->legs->count() }}</strong>
-                            </div>
-                            <div class="rb-detail-item rb-detail-item-wide">
-                                <span>How legs count</span>
-                                <strong>A leg is marked flown when you have an approved PIREP for that departure and arrival pair.</strong>
                             </div>
                         </div>
                         <a class="btn rb-btn-soft w-100 mt-3" href="{{ route('pireps.create') }}">

@@ -16,11 +16,11 @@
                     <div class="adm-login-brand-name">RBVAMS</div>
                     <div class="adm-login-brand-tag">Airline administration</div>
                     <h2>Run your virtual airline from one calm desk.</h2>
-                    <p>Redbeard Virtual Airlines Management System keeps the fleet, schedules, PIREPs and class fares in one lean place.</p>
+                    <p>Redbeard Virtual Airlines Management System keeps the fleet, schedules and PIREPs in one lean place.</p>
                     <ul class="adm-login-points">
                         <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> One fleet list, no subfleets</li>
                         <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Schedules built once from PIREPs</li>
-                        <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> SimBrief airframes with per-airframe weight units and total capacity</li>
+                        <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> SimBrief airframes with per-airframe weight units and variants</li>
                         <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> One base theme, branded with your colours and logo</li>
                     </ul>
                 </div>

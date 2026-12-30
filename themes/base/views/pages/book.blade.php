@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Flight booking</p>
             <h1 class="rb-page-title">Where are you flying?</h1>
-            <p class="rb-page-lead">Pick an airframe type from the fleet, choose your departure and arrival airports, and we will check the schedule board and that aircraft's fare classes.</p>
+            <p class="rb-page-lead">Search scheduled flights or create your own route.</p>
         </div>
     </section>
 
@@ -15,7 +15,7 @@
         <div class="container">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <span class="rb-chip rb-chip-accent"><i class="bi bi-person-badge" aria-hidden="true"></i> Booking as {{ $pilot->name }}</span>
-                <span class="rb-form-note">Your booking is saved to your pilot account and offered to WingACARS as a bid.</span>
+                <span class="rb-form-note">Your booking will show up in WingACARS as a bid.</span>
             </div>
 
             @if ($errors->any())
@@ -33,7 +33,7 @@
                 <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                     <div>
                         <h2 class="rb-panel-title">Find your flight</h2>
-                        <p class="rb-panel-sub mb-0">All three choices are required. Routes are unique by departure and arrival airport.</p>
+                        <p class="rb-panel-sub mb-0">Fill in all three fields.</p>
                     </div>
                     <span class="rb-chip rb-chip-accent"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Live schedule</span>
                 </div>
@@ -48,13 +48,7 @@
                                 <option value="">Choose from the fleet…</option>
                                 @foreach ($airframes as $airframe)
                                     <option value="{{ $airframe->id }}" @selected((string) old('airframe_type_id', request('airframe_type_id')) === (string) $airframe->id)>
-                                        {{ $airframe->full_name }} &middot; {{ $airframe->type_label }} &middot;
-                                        @if ($airframe->isCargo())
-                                            {{ $airframe->hasCargoCapacity() ? weight($airframe->cargo_capacity_lbs, $airframe->weightUnit()).' cargo' : 'cargo capacity not set' }}
-                                        @else
-                                            {{ $airframe->passenger_capacity }} seats
-                                        @endif
-                                        &middot; {{ number_format($airframe->range_nm) }} nm
+                                        {{ $airframe->full_name }}
                                     </option>
                                 @endforeach
                             </select>
@@ -101,9 +95,7 @@
                     <div class="rb-form-actions justify-content-between mt-4">
                         <span class="rb-form-note">
                             @if ($airframes->isEmpty())
-                                The fleet is empty. An administrator can add airframe types under <strong>Admin &rarr; Fleet</strong>.
-                            @else
-                                Passenger flights are sold per seat from the aircraft's classes. Cargo flights are sold per the airframe's weight unit (kg or lb).
+                                There are no aircraft in the fleet yet.
                             @endif
                         </span>
                         <button type="submit" class="btn rb-btn-primary btn-lg" @disabled($airframes->isEmpty())>
@@ -119,14 +111,9 @@
                     $departure = $search['departure'];
                     $arrival = $search['arrival'];
                     $schedule = $search['schedule'];
-                    $withinRange = $search['within_range'];
                     $typeMatches = $search['type_matches'];
-                    $classes = $search['classes'] ?? collect();
                     $isCargo = $schedule?->isCargo() ?? false;
-                    $canBook = $withinRange && $typeMatches && $classes->isNotEmpty();
-                    $preferredCode = $isCargo ? \App\Models\AirframeClass::CODE_CARGO : \App\Models\AirframeClass::CODE_ECONOMY;
-                    $defaultClass = $classes->firstWhere('code', $preferredCode) ?? $classes->first();
-                    $selectedClassId = (string) old('airframe_class_id', request('airframe_class_id', $defaultClass?->id));
+                    $canBook = $typeMatches;
                 @endphp
 
                 @if ($schedule === null)
@@ -134,14 +121,16 @@
                         <div class="rb-empty-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></div>
                         <h3>No scheduled flight for {{ $departure->icao }} &rarr; {{ $arrival->icao }} yet</h3>
                         <p>
-                            Schedules are written by PIREPs. Once a PIREP for this city pair is approved, the route joins the schedule board as a unique entry.
-                            Direct return routes are listed separately: {{ $arrival->icao }} &rarr; {{ $departure->icao }} is its own pair.
+                            No scheduled flight matches this route. Create a custom flight for it, or file a PIREP after you fly.
                         </p>
                         <div class="d-flex flex-wrap justify-content-center gap-2">
-                            <a class="btn rb-btn-primary" href="{{ route('pireps.create', ['airframe_type_id' => $airframe->id, 'departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
+                            <a class="btn rb-btn-primary" href="#custom-flight">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i> Create this custom flight
+                            </a>
+                            <a class="btn rb-btn-outline" href="{{ route('pireps.create', ['airframe_type_id' => $airframe->id, 'departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
                                 <i class="bi bi-journal-plus" aria-hidden="true"></i> File a PIREP for this route
                             </a>
-                            <a class="btn rb-btn-outline" href="{{ route('book.index') }}">Change search</a>
+                            <a class="btn rb-btn-ghost" href="{{ route('book.index') }}">Change search</a>
                         </div>
                     </div>
                 @else
@@ -155,11 +144,6 @@
                                             <span class="rb-chip {{ $isCargo ? 'rb-chip-gold' : 'rb-chip-accent' }}">
                                                 <i class="bi {{ $isCargo ? 'bi-box-seam-fill' : 'bi-people-fill' }}" aria-hidden="true"></i> {{ $schedule->flight_type_label }}
                                             </span>
-                                            @if ($withinRange)
-                                                <span class="rb-chip rb-chip-gold"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Within aircraft range</span>
-                                            @else
-                                                <span class="rb-chip rb-chip-accent"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Outside aircraft range</span>
-                                            @endif
                                         </div>
                                     </div>
 
@@ -181,22 +165,8 @@
                                             <strong>{{ $airframe->full_name }}</strong>
                                         </div>
                                         <div class="rb-pass-item">
-                                            <span>{{ $isCargo ? 'Cargo capacity' : 'Cabin' }}</span>
-                                            <strong>
-                                                @if ($isCargo)
-                                                    {{ $airframe->hasCargoCapacity() ? weight($airframe->cargo_capacity_lbs, $airframe->weightUnit()) : 'Not configured' }}
-                                                @else
-                                                    {{ $airframe->isCargo() ? 'Cargo aircraft — no seats' : $airframe->passenger_capacity.' seats' }}
-                                                @endif
-                                            </strong>
-                                        </div>
-                                        <div class="rb-pass-item">
                                             <span>Distance</span>
                                             <strong>{{ number_format($schedule->distance_nm) }} nm</strong>
-                                        </div>
-                                        <div class="rb-pass-item">
-                                            <span>Airframe range</span>
-                                            <strong>{{ number_format($airframe->range_nm) }} nm</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -205,9 +175,9 @@
                             <div class="col-lg-4">
                                 <div class="rb-pass-side rb-form">
                                     <div>
-                                        <span class="rb-pass-label">{{ $isCargo ? 'Cargo class' : 'Fare classes' }}</span>
+                                        <span class="rb-pass-label">Book this flight</span>
                                         <div class="rb-pass-side-note mb-0">
-                                            {{ $classes->count() }} {{ \Illuminate\Support\Str::plural('class', $classes->count()) }} on this airframe{{ $isCargo ? ' · priced per '.$airframe->weightLabel() : ' · priced per seat' }}
+                                            {{ $airframe->type_label }} aircraft
                                         </div>
                                     </div>
 
@@ -218,49 +188,24 @@
                                             <input type="hidden" name="departure" value="{{ $departure->icao }}">
                                             <input type="hidden" name="arrival" value="{{ $arrival->icao }}">
 
-                                            <label class="rb-label" for="airframe_class_id">Choose a fare class <span class="text-danger" aria-hidden="true">*</span></label>
-                                            <select name="airframe_class_id" id="airframe_class_id" required class="form-select mb-1 @error('airframe_class_id') is-invalid @enderror">
-                                                @foreach ($classes as $class)
-                                                    <option value="{{ $class->id }}" @selected($selectedClassId === (string) $class->id)>
-                                                        {{ $class->code }} &middot; {{ $class->name }} — {{ money($class->price) }} {{ $class->unitLabel() }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                            @error('airframe_class_id') <div class="invalid-feedback d-block mb-2">{{ $message }}</div> @enderror
-
                                             <button type="submit" class="btn rb-btn-primary btn-lg w-100 mt-2">
                                                 <i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i> Book this flight
                                             </button>
                                         </form>
                                         <p class="rb-pass-side-note mb-0">
                                             <i class="bi bi-broadcast-pin me-1" aria-hidden="true"></i>
-                                            The booking becomes a bid in WingACARS for your pilot account. Choose the {{ $isCargo ? 'cargo rate' : 'fare class' }} you want to fly.
+                                            The booking becomes a bid in WingACARS for your pilot account.
                                         </p>
-                                    @elseif (! $withinRange)
-                                        <p class="rb-pass-side-note mb-0">
-                                            The {{ $airframe->name }} has a published range of {{ number_format($airframe->range_nm) }} nm, which is short of this {{ number_format($schedule->distance_nm) }} nm route. Choose another airframe type to book.
-                                        </p>
-                                        <a class="btn rb-btn-ghost" href="{{ route('book.index', ['departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
-                                            Choose another airframe
-                                        </a>
                                     @elseif (! $typeMatches)
                                         <div class="rb-alert rb-alert-warning mb-3" role="alert">
                                             <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
                                             <div>
                                                 @if ($isCargo)
-                                                    The {{ $airframe->full_name }} is a passenger aircraft with no cargo class. Choose a cargo aircraft type for this cargo flight.
+                                                    The {{ $airframe->full_name }} is a passenger aircraft. Choose a cargo aircraft type for this cargo flight.
                                                 @else
-                                                    The {{ $airframe->full_name }} is a cargo aircraft with no passenger seats. Choose a passenger aircraft type for this passenger flight.
+                                                    The {{ $airframe->full_name }} is a cargo aircraft. Choose a passenger aircraft type for this passenger flight.
                                                 @endif
                                             </div>
-                                        </div>
-                                        <a class="btn rb-btn-ghost" href="{{ route('book.index', ['departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
-                                            Choose another airframe
-                                        </a>
-                                    @else
-                                        <div class="rb-alert rb-alert-warning mb-3" role="alert">
-                                            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                                            <div>No {{ $isCargo ? 'cargo' : 'passenger' }} classes are configured for this airframe yet. An administrator can add them under Admin &rarr; Fleet.</div>
                                         </div>
                                         <a class="btn rb-btn-ghost" href="{{ route('book.index', ['departure' => $departure->icao, 'arrival' => $arrival->icao]) }}">
                                             Choose another airframe
@@ -273,30 +218,140 @@
 
                     <p class="rb-form-note mt-3 mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        When your PIREP is approved, the selected class is kept as the fare snapshot for the report.
+                        After you fly, file a PIREP to add the route to the schedules.
                     </p>
                 @endif
-            @else
+            @endif
+
+            @php
+                $customAirframe = (string) old('custom_airframe_type_id', request('airframe_type_id'));
+                $customDeparture = strtoupper((string) old('custom_departure', request('departure')));
+                $customArrival = strtoupper((string) old('custom_arrival', request('arrival')));
+            @endphp
+
+            <div class="rb-panel rb-search-panel rb-form mb-4" id="custom-flight">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                    <div>
+                        <h2 class="rb-panel-title">Create a custom flight</h2>
+                        <p class="rb-panel-sub mb-0">Fly your own route. It becomes a bid in WingACARS right away.</p>
+                    </div>
+                    <span class="rb-chip rb-chip-gold"><i class="bi bi-pencil-square" aria-hidden="true"></i> Custom route</span>
+                </div>
+
+                <form method="POST" action="{{ route('book.custom.store') }}" novalidate>
+                    @csrf
+                    <div class="row g-3">
+                        <div class="col-lg-4">
+                            <label class="rb-label" for="custom_airframe_type_id">
+                                <i class="bi bi-airplane-engines" aria-hidden="true"></i> Airframe type
+                            </label>
+                            <select name="custom_airframe_type_id" id="custom_airframe_type_id" class="form-select @error('custom_airframe_type_id') is-invalid @enderror" @disabled($airframes->isEmpty())>
+                                <option value="">Choose from the fleet…</option>
+                                @foreach ($airframes as $airframe)
+                                    <option value="{{ $airframe->id }}" @selected($customAirframe === (string) $airframe->id)>
+                                        {{ $airframe->full_name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('custom_airframe_type_id')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <label class="rb-label" for="custom_flight_number">
+                                <i class="bi bi-upc-scan" aria-hidden="true"></i> Flight number
+                            </label>
+                            <input type="text" name="custom_flight_number" id="custom_flight_number" value="{{ old('custom_flight_number') }}" maxlength="16" placeholder="RBV900" class="form-control text-uppercase @error('custom_flight_number') is-invalid @enderror" autocomplete="off">
+                            @error('custom_flight_number')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <label class="rb-label" for="custom_distance_nm">
+                                <i class="bi bi-signpost-split" aria-hidden="true"></i> Distance
+                            </label>
+                            <div class="input-group">
+                                <input type="number" name="custom_distance_nm" id="custom_distance_nm" value="{{ old('custom_distance_nm') }}" min="1" max="20000" step="1" placeholder="360" class="form-control @error('custom_distance_nm') is-invalid @enderror">
+                                <span class="input-group-text">nm</span>
+                                @error('custom_distance_nm')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="rb-label" for="custom_departure">
+                                <i class="bi bi-geo-alt" aria-hidden="true"></i> Departure airport
+                            </label>
+                            <select name="custom_departure" id="custom_departure" class="form-select @error('custom_departure') is-invalid @enderror">
+                                <option value="">Choose an airport…</option>
+                                @foreach ($airports as $airport)
+                                    <option value="{{ $airport->icao }}" @selected($customDeparture === $airport->icao)>
+                                        {{ $airport->label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('custom_departure')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="rb-label" for="custom_arrival">
+                                <i class="bi bi-geo-fill" aria-hidden="true"></i> Arrival airport
+                            </label>
+                            <select name="custom_arrival" id="custom_arrival" class="form-select @error('custom_arrival') is-invalid @enderror">
+                                <option value="">Choose an airport…</option>
+                                @foreach ($airports as $airport)
+                                    <option value="{{ $airport->icao }}" @selected($customArrival === $airport->icao)>
+                                        {{ $airport->label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('custom_arrival')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="rb-form-actions justify-content-between mt-4">
+                        <span class="rb-form-note">
+                            @if ($airframes->isEmpty())
+                                Add an aircraft in Fleet before creating a custom flight.
+                            @else
+                                Enter the route distance in nautical miles.
+                            @endif
+                        </span>
+                        <button type="submit" class="btn rb-btn-primary btn-lg" @disabled($airframes->isEmpty())>
+                            <i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i> Create custom flight
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            @if (! $search)
                 <div class="row g-3">
                     <div class="col-md-4">
                         <div class="rb-panel h-100">
                             <div class="rb-feature-icon"><i class="bi bi-airplane-engines" aria-hidden="true"></i></div>
-                            <h2 class="rb-panel-title h6">Choose an airframe type</h2>
-                            <p class="rb-panel-sub mb-0">Every airframe type in the fleet is in the dropdown. Passenger aircraft have seat classes; cargo aircraft have a cargo class.</p>
+                            <h2 class="rb-panel-title h6">Pick your aircraft</h2>
+                            <p class="rb-panel-sub mb-0">Choose any aircraft in the fleet.</p>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="rb-panel h-100">
                             <div class="rb-feature-icon"><i class="bi bi-tags" aria-hidden="true"></i></div>
-                            <h2 class="rb-panel-title h6">Pick your city pair and class</h2>
-                            <p class="rb-panel-sub mb-0">We check the unique schedule for that exact pairing, then you choose from the classes set on that aircraft type.</p>
+                            <h2 class="rb-panel-title h6">Choose your route</h2>
+                            <p class="rb-panel-sub mb-0">Enter where you depart and where you land.</p>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="rb-panel h-100">
                             <div class="rb-feature-icon"><i class="bi bi-broadcast-pin" aria-hidden="true"></i></div>
-                            <h2 class="rb-panel-title h6">Fly with WingACARS or file by hand</h2>
-                            <p class="rb-panel-sub mb-0">Your booking appears as a bid in WingACARS using your pilot API key. You can also file a manual PIREP after the flight.</p>
+                            <h2 class="rb-panel-title h6">Fly and file</h2>
+                            <p class="rb-panel-sub mb-0">Your booking shows up in WingACARS. You can also file a PIREP by hand after the flight.</p>
                         </div>
                     </div>
                 </div>

@@ -21,18 +21,19 @@ class BidController extends Controller
         $bookings = Booking::query()
             ->where('pilot_id', $pilot->id)
             ->whereNull('pirep_id')
-            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType'])
+            ->with(['departureAirport', 'arrivalAirport', 'airframeType'])
             ->orderByDesc('id')
             ->get();
 
         $data = $bookings
-            ->filter(fn (Booking $booking): bool => $booking->schedule !== null
-                && $booking->schedule->departureAirport !== null
-                && $booking->schedule->arrivalAirport !== null)
+            ->filter(fn (Booking $booking): bool => $booking->departureAirport !== null
+                && $booking->arrivalAirport !== null)
             ->map(function (Booking $booking) use ($airlineIcao, $airlineName): array {
-                $schedule = $booking->schedule;
+                $departure = $booking->departureAirport;
+                $arrival = $booking->arrivalAirport;
                 $airframe = $booking->airframeType;
-                $distance = (int) $schedule->distance_nm;
+                $distance = (int) $booking->distance_nm;
+                $flightType = $booking->flight_type ?: 'passenger';
 
                 $flight = [
                     'id' => $booking->id,
@@ -42,16 +43,16 @@ class BidController extends Controller
                         'icao' => $airlineIcao,
                         'name' => $airlineName,
                     ],
-                    'flight_number' => $schedule->numeric_flight_number,
-                    'dpt_airport_id' => $schedule->departureAirport->icao,
-                    'arr_airport_id' => $schedule->arrivalAirport->icao,
+                    'flight_number' => $booking->numericFlightNumber(),
+                    'dpt_airport_id' => $departure->icao,
+                    'arr_airport_id' => $arrival->icao,
                     'distance' => [
                         'nmi' => $distance,
                         'mi' => round($distance * 1.15078, 1),
                         'km' => round($distance * 1.852, 1),
                     ],
-                    'flight_time' => $schedule->estimatedFlightTimeMinutes($airframe),
-                    'flight_type' => $schedule->flight_type ?: 'passenger',
+                    'flight_time' => $booking->estimatedFlightTimeMinutes($airframe),
+                    'flight_type' => $flightType,
                     'subfleets' => $booking->airframe_type_id !== null
                         ? [['id' => (int) $booking->airframe_type_id]]
                         : [],
@@ -60,7 +61,7 @@ class BidController extends Controller
                 return [
                     'id' => $booking->id,
                     'reference' => $booking->reference,
-                    'flight_type' => $schedule->flight_type ?: 'passenger',
+                    'flight_type' => $flightType,
                     'flight' => $flight,
                 ];
             })

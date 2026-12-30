@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AirframeClass;
 use App\Models\AirframeType;
 use App\Models\Airport;
 use App\Models\Booking;
@@ -23,13 +22,13 @@ class PirepController extends Controller
     {
         /** @var Pilot $pilot */
         $pilot = Auth::guard('pilot')->user();
-        $airframes = AirframeType::query()->with('classes')->orderBy('manufacturer')->orderBy('name')->get();
+        $airframes = AirframeType::query()->orderBy('manufacturer')->orderBy('name')->get();
         $airports = Airport::query()->orderBy('icao')->get();
 
         $bookings = Booking::query()
             ->where('pilot_id', $pilot->id)
             ->unflown()
-            ->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeType.classes', 'airframeClass', 'scheduleFare'])
+            ->with(['departureAirport', 'arrivalAirport', 'airframeType'])
             ->latest()
             ->get();
 
@@ -45,11 +44,12 @@ class PirepController extends Controller
         }
 
         $selectedAirframe = (string) old('airframe_type_id', $selectedBooking?->airframe_type_id ?? $request->query('airframe_type_id', ''));
-        $selectedDeparture = strtoupper((string) old('departure', $selectedBooking?->schedule?->departureAirport?->icao ?? $request->query('departure', '')));
-        $selectedArrival = strtoupper((string) old('arrival', $selectedBooking?->schedule?->arrivalAirport?->icao ?? $request->query('arrival', '')));
+        $bookedDeparture = $selectedBooking?->departureAirport?->icao;
+        $bookedArrival = $selectedBooking?->arrivalAirport?->icao;
+        $selectedDeparture = strtoupper((string) old('departure', $bookedDeparture ?? $request->query('departure', '')));
+        $selectedArrival = strtoupper((string) old('arrival', $bookedArrival ?? $request->query('arrival', '')));
         $defaultFlightNumber = old('flight_number', $selectedBooking?->flight_number ?? $request->query('flight_number'));
-        $defaultDistance = old('distance_nm', $selectedBooking?->schedule?->distance_nm ?? $request->query('distance_nm'));
-        $selectedClassId = (string) old('airframe_class_id', $selectedBooking?->airframe_class_id ?? $request->query('airframe_class_id', ''));
+        $defaultDistance = old('distance_nm', $selectedBooking?->distance_nm ?: $request->query('distance_nm'));
 
         $departureAirport = $airports->firstWhere('icao', $selectedDeparture);
         $arrivalAirport = $airports->firstWhere('icao', $selectedArrival);
@@ -58,8 +58,7 @@ class PirepController extends Controller
         $effectiveType = 'passenger';
 
         if ($selectedBooking !== null) {
-            $schedule = $selectedBooking->schedule;
-            $effectiveType = $selectedBooking->fare_type ?: ($schedule?->flight_type ?: ($selectedAirframeModel?->type ?? 'passenger'));
+            $effectiveType = $selectedBooking->flight_type ?: 'passenger';
         } elseif ($departureAirport !== null && $arrivalAirport !== null && $departureAirport->id !== $arrivalAirport->id) {
             $schedule = Schedule::query()
                 ->where('departure_airport_id', $departureAirport->id)
@@ -79,11 +78,6 @@ class PirepController extends Controller
             }
         }
 
-        $bookingUnit = $selectedBooking !== null && in_array($selectedBooking->fare_unit, ['kg', 'lbs'], true)
-            ? $selectedBooking->fare_unit
-            : null;
-        $weightUnitLabel = Weight::label($bookingUnit ?? $selectedAirframeModel?->weightUnit());
-
         return view('pages.pirep-create', compact(
             'airframes',
             'airports',
@@ -91,14 +85,11 @@ class PirepController extends Controller
             'bookings',
             'selectedBooking',
             'selectedAirframe',
-            'selectedClassId',
             'selectedDeparture',
             'selectedArrival',
             'defaultFlightNumber',
             'defaultDistance',
-            'schedule',
             'effectiveType',
-            'weightUnitLabel',
         ));
     }
 
@@ -117,7 +108,6 @@ class PirepController extends Controller
             'booking_id' => ['nullable', 'integer', 'exists:bookings,id'],
             'flight_number' => ['required', 'string', 'max:16', 'regex:/^[A-Z0-9-]+$/'],
             'airframe_type_id' => ['required', 'integer', 'exists:airframe_types,id'],
-            'airframe_class_id' => ['nullable', 'integer', 'exists:airframe_classes,id'],
             'departure' => ['required', 'string', 'size:4', 'exists:airports,icao'],
             'arrival' => ['required', 'string', 'size:4', 'exists:airports,icao', 'different:departure'],
             'flight_date' => ['required', 'date', 'after_or_equal:2000-01-01', 'before_or_equal:today'],
@@ -132,7 +122,6 @@ class PirepController extends Controller
             'flight_number.regex' => 'Use letters, numbers and hyphens only for the flight number.',
             'airframe_type_id.required' => 'Select the airframe type you flew.',
             'airframe_type_id.exists' => 'That airframe type is not in the fleet.',
-            'airframe_class_id.exists' => 'That fare class was not found on the selected airframe.',
             'departure.required' => 'Select the departure airport.',
             'departure.exists' => 'That departure airport is not in the airport list.',
             'arrival.required' => 'Select the arrival airport.',
@@ -147,7 +136,6 @@ class PirepController extends Controller
             'booking_id' => 'booking',
             'flight_number' => 'flight number',
             'airframe_type_id' => 'airframe type',
-            'airframe_class_id' => 'fare class',
             'flight_date' => 'flight date',
             'flight_time_minutes' => 'flight time',
             'distance_nm' => 'distance',
@@ -157,21 +145,15 @@ class PirepController extends Controller
             'flight_type' => 'flight type',
         ]);
 
-        $airframe = AirframeType::query()->with('classes')->findOrFail($data['airframe_type_id']);
+        $airframe = AirframeType::query()->findOrFail($data['airframe_type_id']);
         $departure = Airport::query()->where('icao', $data['departure'])->firstOrFail();
         $arrival = Airport::query()->where('icao', $data['arrival'])->firstOrFail();
         $booking = null;
         $schedule = null;
-        $class = null;
-        $fareCode = null;
-        $fareName = null;
-        $farePrice = null;
-        $fareUnit = null;
-        $classCapacity = null;
         $effectiveType = 'passenger';
 
         if (! empty($data['booking_id'])) {
-            $booking = Booking::query()->with(['schedule.departureAirport', 'schedule.arrivalAirport', 'airframeClass', 'pirep'])->find($data['booking_id']);
+            $booking = Booking::query()->with(['departureAirport', 'arrivalAirport'])->find($data['booking_id']);
 
             if ($booking === null || (int) $booking->pilot_id !== (int) $pilot->id) {
                 throw ValidationException::withMessages(['booking_id' => 'That booking is not available.']);
@@ -181,13 +163,14 @@ class PirepController extends Controller
                 throw ValidationException::withMessages(['booking_id' => 'A PIREP has already been filed for this booking.']);
             }
 
-            $schedule = $booking->schedule;
+            $bookingDeparture = $booking->departureAirport;
+            $bookingArrival = $booking->arrivalAirport;
 
-            if ($schedule === null) {
-                throw ValidationException::withMessages(['booking_id' => 'That booking does not have a schedule.']);
+            if ($bookingDeparture === null || $bookingArrival === null) {
+                throw ValidationException::withMessages(['booking_id' => 'That booking does not have a route.']);
             }
 
-            if ((int) $schedule->departure_airport_id !== (int) $departure->id || (int) $schedule->arrival_airport_id !== (int) $arrival->id) {
+            if ((int) $bookingDeparture->id !== (int) $departure->id || (int) $bookingArrival->id !== (int) $arrival->id) {
                 throw ValidationException::withMessages(['booking_id' => 'The selected booking is for a different route.']);
             }
 
@@ -195,13 +178,7 @@ class PirepController extends Controller
                 throw ValidationException::withMessages(['airframe_type_id' => 'This booking is for '.$booking->airframe_name.'.']);
             }
 
-            $effectiveType = $booking->fare_type ?: ($schedule->flight_type ?: 'passenger');
-            $class = $booking->airframeClass;
-            $fareCode = $booking->fare_code ?: $class?->code;
-            $fareName = $booking->fare_name ?: $class?->name;
-            $farePrice = $booking->fare_price ?? $class?->price;
-            $fareUnit = $booking->fare_unit ?: ($effectiveType === 'cargo' ? '100lbs' : 'seat');
-            $classCapacity = $booking->class_capacity;
+            $effectiveType = $booking->flight_type ?: 'passenger';
             $flightNumber = $booking->flight_number;
         } else {
             $schedule = Schedule::query()
@@ -223,85 +200,42 @@ class PirepController extends Controller
                 $effectiveType = $airframe->type;
             }
 
-            $requestedClassId = $data['airframe_class_id'] ?? null;
-
-            if ($requestedClassId === null) {
-                throw ValidationException::withMessages(['airframe_class_id' => 'Select a fare class for the selected airframe.']);
-            }
-
-            $class = AirframeClass::query()
-                ->where('id', $requestedClassId)
-                ->where('airframe_type_id', $airframe->id)
-                ->first();
-
-            if ($class === null || $class->type !== $effectiveType) {
-                throw ValidationException::withMessages(['airframe_class_id' => 'Select a fare class that belongs to the selected airframe and flight type.']);
-            }
-
-            $fareCode = $class->code;
-            $fareName = $class->name;
-            $farePrice = (string) $class->price;
-            $fareUnit = $class->unit();
-            $classCapacity = $airframe->totalCapacity();
             $flightNumber = $data['flight_number'];
         }
-
-        // Capacity is a total per airframe, not a per-class limit. A booking
-        // keeps the snapshot taken when it was made; otherwise use the airframe.
-        $classCapacity = (int) (($booking?->class_capacity) ?: $airframe->totalCapacity());
 
         if ($effectiveType === 'cargo') {
             if (! $airframe->isCargo()) {
                 throw ValidationException::withMessages([
-                    'airframe_type_id' => 'The selected airframe is a passenger aircraft with no cargo class. Choose a cargo aircraft.',
+                    'airframe_type_id' => 'The selected airframe is a passenger aircraft. Choose a cargo aircraft.',
                 ]);
             }
 
-            $maxLbs = $classCapacity;
-
-            if ($maxLbs < 1) {
-                throw ValidationException::withMessages([
-                    'airframe_type_id' => 'The selected airframe has no cargo capacity configured. Set it in Admin → Fleet.',
-                ]);
-            }
-
-            $cargoUnit = $booking !== null && in_array($booking->fare_unit, ['kg', 'lbs'], true)
-                ? $booking->fare_unit
-                : $airframe->weightUnit();
+            $cargoUnit = $airframe->weightUnit();
             $cargoInput = $data['cargo_weight'] ?? null;
 
             if ($cargoInput === null || (int) $cargoInput < 1) {
                 throw ValidationException::withMessages(['cargo_weight' => 'Enter the cargo weight carried in '.Weight::label($cargoUnit).'.']);
             }
 
-            $cargoLbs = Weight::toLbs((int) $cargoInput, $cargoUnit);
-
-            if ($cargoLbs > $maxLbs) {
+            if ((int) $cargoInput > Weight::maxInput($cargoUnit)) {
                 throw ValidationException::withMessages([
-                    'cargo_weight' => 'Cargo weight cannot exceed the aircraft capacity of '.weight($maxLbs, $cargoUnit).'.',
+                    'cargo_weight' => 'Cargo weight cannot exceed '.weight(Weight::MAX_LBS, $cargoUnit).'.',
                 ]);
             }
 
             $passengers = 0;
-            $cargoLbs = max(1, $cargoLbs);
+            $cargoLbs = max(1, Weight::toLbs((int) $cargoInput, $cargoUnit));
         } else {
             if ($airframe->isCargo()) {
                 throw ValidationException::withMessages([
-                    'airframe_type_id' => 'The selected airframe is a cargo aircraft with no passenger seats. Choose a passenger aircraft.',
+                    'airframe_type_id' => 'The selected airframe is a cargo aircraft. Choose a passenger aircraft.',
                 ]);
             }
 
-            $maxSeats = $classCapacity;
             $passengers = $data['passengers'] ?? null;
 
             if ($passengers === null || (int) $passengers < 1) {
                 throw ValidationException::withMessages(['passengers' => 'Enter the number of passengers carried.']);
-            }
-
-            if ((int) $passengers > $maxSeats) {
-                throw ValidationException::withMessages([
-                    'passengers' => "Passenger count cannot exceed the aircraft capacity of {$maxSeats} seats.",
-                ]);
             }
 
             $passengers = (int) $passengers;
@@ -313,13 +247,7 @@ class PirepController extends Controller
             'pilot_name' => $pilot->name,
             'pilot_email' => $pilot->email,
             'booking_id' => $booking?->id,
-            'schedule_id' => $schedule?->id,
-            'airframe_class_id' => $class?->id,
-            'fare_code' => $fareCode,
-            'fare_name' => $fareName,
-            'fare_price' => $farePrice,
-            'fare_unit' => $fareUnit,
-            'class_capacity' => $classCapacity,
+            'schedule_id' => $booking?->schedule_id ?? $schedule?->id,
             'flight_type' => $effectiveType,
             'cargo_lbs' => $cargoLbs,
             'flight_number' => $flightNumber,

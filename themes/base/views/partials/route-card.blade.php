@@ -1,6 +1,5 @@
 @php
     $isCargoRoute = $schedule->isCargo();
-    $routeClass = $schedule->cheapestClass();
 @endphp
 <article class="rb-route-card">
     <div class="rb-route-card-top">
@@ -22,9 +21,9 @@
         </div>
     </div>
     <div class="rb-route-card-foot">
-        <div class="rb-route-price">
-            {{ $isCargoRoute ? 'Cargo / '.($routeClass?->airframeType?->weightLabel() ?? 'lb') : 'Fare / seat' }}
-            <strong>{{ $routeClass ? money($routeClass->price) : '—' }}</strong>
+        <div class="rb-route-type">
+            Flight type
+            <strong>{{ $isCargoRoute ? 'Cargo' : 'Passenger' }}</strong>
         </div>
         <a class="rb-route-book" href="{{ route('book.index', ['departure' => $schedule->departureAirport->icao, 'arrival' => $schedule->arrivalAirport->icao]) }}">
             Book <i class="bi bi-arrow-right" aria-hidden="true"></i>

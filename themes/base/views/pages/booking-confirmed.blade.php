@@ -4,12 +4,10 @@
 
 @section('content')
     @php
-        $schedule = $booking->schedule;
-        $departure = $schedule->departureAirport;
-        $arrival = $schedule->arrivalAirport;
+        $departure = $booking->departureAirport;
+        $arrival = $booking->arrivalAirport;
         $pirep = $booking->pirep;
         $isCargo = $booking->isCargo();
-        $farePrice = $booking->fare_price ?? $booking->scheduleFare?->price;
         $savedSimBrief = $booking->simbrief_id;
         $briefingReady = $savedSimBrief && $booking->simbrief_url;
     @endphp
@@ -20,9 +18,9 @@
             <h1 class="rb-page-title">{{ $pirep ? 'Flight report filed.' : "You're booked." }}</h1>
             <p class="rb-page-lead">
                 @if ($pirep)
-                    This booking has a PIREP, so it no longer appears as an open bid in WingACARS.
+                    You have filed a PIREP for this flight. It is no longer an open bid.
                 @else
-                    Your flight is saved to your pilot account and is ready to fly. It appears as a bid in WingACARS as soon as you connect with your API key.
+                    Your flight is booked and ready to fly. It will show up in WingACARS as a bid.
                 @endif
             </p>
         </div>
@@ -87,27 +85,11 @@
                                         </div>
                                         <div class="rb-pass-item">
                                             <span>Distance</span>
-                                            <strong>{{ number_format($schedule->distance_nm) }} nm</strong>
-                                        </div>
-                                        <div class="rb-pass-item">
-                                            <span>{{ $isCargo ? 'Cargo rate' : 'Fare class' }}</span>
-                                            <strong>
-                                                {{ $booking->classLabel() }}
-                                                @if ($farePrice !== null)
-                                                    &middot; {{ money($farePrice) }} {{ $booking->fareUnitLabel() }}
-                                                @endif
-                                            </strong>
+                                            <strong>{{ number_format((int) $booking->distance_nm) }} nm</strong>
                                         </div>
                                         <div class="rb-pass-item">
                                             <span>Flight type</span>
-                                            <strong>
-                                                {{ $isCargo ? 'Cargo' : 'Passenger' }}
-                                                @if ($booking->class_capacity)
-                                                    &middot; {{ $isCargo ? weight($booking->class_capacity, $booking->capacityWeightUnit()).' total cargo capacity' : number_format($booking->class_capacity).' total seats' }}
-                                                @elseif ($isCargo && $booking->airframeType?->hasCargoCapacity())
-                                                    &middot; {{ weight($booking->airframeType->cargo_capacity_lbs, $booking->airframeType->weightUnit()) }} total cargo capacity
-                                                @endif
-                                            </strong>
+                                            <strong>{{ $isCargo ? 'Cargo' : 'Passenger' }}</strong>
                                         </div>
                                         <div class="rb-pass-item">
                                             <span>Booked on</span>
@@ -135,7 +117,7 @@
                                         </a>
                                         <p class="rb-pass-side-note mb-0">
                                             <i class="bi bi-broadcast-pin me-1" aria-hidden="true"></i>
-                                            Bid ready for WingACARS. Open the app to fetch your bids, or file a manual PIREP after you fly.
+                                            Your bid is ready in WingACARS. You can also file a PIREP by hand after the flight.
                                         </p>
                                     @else
                                         <a class="btn rb-btn-primary btn-lg" href="{{ route('pilot.bookings.index') }}">
@@ -153,7 +135,7 @@
                                         <a class="btn rb-btn-ghost" href="{{ route('book.index') }}">Book another flight</a>
                                         <a class="btn rb-btn-ghost" href="{{ route('pilot.dashboard') }}">Pilot center</a>
                                     </div>
-                                    <p class="rb-pass-side-note mb-0">Keep this reference. It is your proof of booking.</p>
+                                    <p class="rb-pass-side-note mb-0">Keep this reference handy.</p>
                                 </div>
                             </div>
                         </div>
@@ -164,7 +146,7 @@
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
                                 <div>
                                     <h2 class="rb-panel-title mb-1"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> SimBrief flight plan</h2>
-                                    <p class="rb-panel-sub mb-0">Generate an OFP pre-filled with this booking's route, aircraft and load, then save the briefing to your booking.</p>
+                                    <p class="rb-panel-sub mb-0">Make a briefing with your route and aircraft already filled in.</p>
                                 </div>
                                 @if ($briefingReady)
                                     <span class="rb-chip rb-chip-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Briefing saved</span>
@@ -183,7 +165,7 @@
                                                 &middot; saved {{ $booking->simbrief_generated_at->format('M j, Y H:i') }}
                                             @endif
                                         @else
-                                            SimBrief reference <strong>{{ $savedSimBrief }}</strong> was saved, but the briefing is not ready yet. Wait a moment and reload the briefing link.
+                                            SimBrief reference <strong>{{ $savedSimBrief }}</strong> is saved. The briefing is not ready yet. Wait a moment, then reload.
                                         @endif
                                     </div>
                                 </div>
@@ -213,19 +195,19 @@
                                 </div>
                                 <p class="rb-form-note mb-0">
                                     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                                    SimBrief opens in a popup window. Sign in to SimBrief (or create a free account), let it generate the plan, and allow popups for this site. When the popup closes, the briefing is saved here automatically. Press <strong>Load the SimBrief briefing</strong> if your browser blocks the automatic return.
+                                    SimBrief opens in a popup. Sign in or create a free account, generate the plan, and close the popup. Your briefing is saved here. If the popup does not close, press <strong>Load the SimBrief briefing</strong>.
                                 </p>
                             @elseif ($savedSimBrief)
-                                <p class="rb-form-note mb-0">SimBrief plan generation is currently unavailable. The saved briefing above still opens in SimBrief while it remains on their servers.</p>
+                                <p class="rb-form-note mb-0">You can still open your saved briefing above.</p>
                             @else
-                                <p class="rb-panel-sub mb-0">The airline has not enabled SimBrief integration yet. An administrator can add a SimBrief API key under Admin &rarr; Settings.</p>
+                                <p class="rb-panel-sub mb-0">SimBrief is not set up yet.</p>
                             @endif
                         </div>
                     @endif
 
                     <p class="rb-form-note text-center mt-3 mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        A booking does not add a schedule by itself. An approved PIREP records the route, the selected fare class and the payload.
+                        After you fly, file a PIREP to add the route to the schedules.
                     </p>
                 </div>
             </div>

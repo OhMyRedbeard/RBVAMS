@@ -22,7 +22,7 @@
             <div class="adm-empty py-5">
                 <div class="adm-empty-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></div>
                 <h3>No bookings yet</h3>
-                <p>When a pilot books a scheduled flight on the crew center, it appears here with its booking reference and fare class, ready for WingACARS.</p>
+                <p>When a pilot books a flight on the crew center, it appears here with its booking reference and route, ready for WingACARS.</p>
                 <a class="btn adm-btn-primary adm-btn-sm" href="{{ route('admin.schedules.index') }}"><i class="bi bi-signpost-2" aria-hidden="true"></i> View schedules</a>
             </div>
         </div>
@@ -44,7 +44,6 @@
                                 <th scope="col">Pilot</th>
                                 <th scope="col">Route</th>
                                 <th scope="col">Airframe</th>
-                                <th scope="col">Fare</th>
                                 <th scope="col">Status</th>
                                 <th scope="col">Booked</th>
                                 <th scope="col" class="text-end">Actions</th>
@@ -65,24 +64,15 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <span class="adm-route">{{ $booking->schedule->departureAirport->icao }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $booking->schedule->arrivalAirport->icao }}</span>
-                                        <div class="adm-cell-sub">{{ $booking->schedule->departureAirport->city }} &rarr; {{ $booking->schedule->arrivalAirport->city }}</div>
+                                        <span class="adm-route">{{ $booking->departureAirport?->icao ?? '—' }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $booking->arrivalAirport?->icao ?? '—' }}</span>
+                                        <div class="adm-cell-sub">{{ $booking->departureAirport?->city }} &rarr; {{ $booking->arrivalAirport?->city }}</div>
                                     </td>
                                     <td>
                                         <div class="adm-cell-title">{{ $booking->airframeType?->icao_code ?? '—' }}</div>
                                         <div class="adm-cell-sub">{{ $booking->airframeType?->full_name ?? $booking->airframe_name }}</div>
-                                    </td>
-                                    <td>
-                                        @if ($booking->fare_name)
-                                            <div class="adm-cell-title">
-                                                {{ $booking->classLabel() }}
-                                                <span class="adm-badge {{ $booking->isCargo() ? 'adm-badge-pending' : 'adm-badge-accent' }} ms-1">{{ $booking->isCargo() ? 'Cargo' : 'Passenger' }}</span>
-                                            </div>
-                                            <div class="adm-cell-sub">{{ money($booking->fare_price) }} {{ $booking->fareUnitLabel() }}@if ($booking->class_capacity) &middot; {{ $booking->isCargo() ? 'Cargo capacity '.weight($booking->class_capacity, $booking->capacityWeightUnit()) : number_format($booking->class_capacity).' total seats' }}@endif</div>
-                                        @else
-                                            <span class="text-muted">{{ $booking->schedule->flight_type_label }} schedule</span>
-                                            <div class="adm-cell-sub">Fare snapshot not recorded</div>
-                                        @endif
+                                        <div class="adm-cell-sub mt-1">
+                                            <span class="adm-badge {{ $booking->isCargo() ? 'adm-badge-pending' : 'adm-badge-accent' }}">{{ $booking->isCargo() ? 'Cargo' : 'Passenger' }}</span>
+                                        </div>
                                     </td>
                                     <td>
                                         @if ($booking->pirep)

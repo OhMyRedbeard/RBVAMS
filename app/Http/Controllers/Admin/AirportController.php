@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Airport;
+use App\Models\Booking;
 use App\Models\Pirep;
 use App\Models\Schedule;
 use Illuminate\Contracts\View\View;
@@ -82,6 +83,11 @@ class AirportController extends Controller
             ->orWhere('arrival_airport_id', $airport->id)
             ->exists();
 
+        $usedByBookings = Booking::query()
+            ->where('departure_airport_id', $airport->id)
+            ->orWhere('arrival_airport_id', $airport->id)
+            ->exists();
+
         // Tour legs restrict airport deletion at the database level too.
         $usedByTours = Schema::hasTable('tour_legs') && DB::table('tour_legs')
             ->where('departure_airport_id', $airport->id)
@@ -93,10 +99,10 @@ class AirportController extends Controller
             ->where('airport_id', $airport->id)
             ->exists();
 
-        if ($usedByRoutes || $usedByPireps || $usedByTours || $usedByDestinations) {
+        if ($usedByRoutes || $usedByPireps || $usedByBookings || $usedByTours || $usedByDestinations) {
             return redirect()
                 ->route('admin.airports.index')
-                ->with('error', "{$airport->icao} cannot be deleted because schedules, PIREPs, tours or monthly destinations use it.");
+                ->with('error', "{$airport->icao} cannot be deleted because schedules, PIREPs, bookings, tours or monthly destinations use it.");
         }
 
         $icao = $airport->icao;

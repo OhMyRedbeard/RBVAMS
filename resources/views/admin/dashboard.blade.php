@@ -188,7 +188,7 @@
                 <div class="adm-empty">
                     <div class="adm-empty-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></div>
                     <h3>No bookings yet</h3>
-                    <p>When a pilot books a scheduled flight, it appears here with its booking reference.</p>
+                    <p>When a pilot books a flight, it appears here with its booking reference.</p>
                     <a class="btn adm-btn-soft adm-btn-sm" href="{{ route('admin.schedules.index') }}">View schedules</a>
                 </div>
             @else
@@ -212,7 +212,7 @@
                                     </td>
                                     <td class="adm-cell-title">{{ $booking->flight_number }}</td>
                                     <td>
-                                        <span class="adm-route">{{ $booking->schedule->departureAirport->icao }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $booking->schedule->arrivalAirport->icao }}</span>
+                                        <span class="adm-route">{{ $booking->departureAirport?->icao ?? '—' }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $booking->arrivalAirport?->icao ?? '—' }}</span>
                                     </td>
                                     <td>{{ $booking->airframeType?->icao_code ?? $booking->airframe_name }}</td>
                                     <td class="text-end text-nowrap">{{ $booking->created_at->format('M j, Y') }}</td>

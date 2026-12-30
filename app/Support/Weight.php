@@ -75,26 +75,4 @@ class Weight
             : self::MAX_LBS;
     }
 
-    /**
-     * Largest whole-number input in the given unit that converts back to at most
-     * the stored pound limit. Matches server validation boundaries exactly.
-     */
-    public static function maxInputForLbs(int $lbs, ?string $unit = null): int
-    {
-        if (static::normalize($unit) !== self::UNIT_KG) {
-            return max(0, $lbs);
-        }
-
-        $kg = max(0, static::fromLbs($lbs, self::UNIT_KG));
-
-        while ($kg > 0 && static::toLbs($kg, self::UNIT_KG) > $lbs) {
-            $kg--;
-        }
-
-        while (static::toLbs($kg + 1, self::UNIT_KG) <= $lbs) {
-            $kg++;
-        }
-
-        return $kg;
-    }
 }

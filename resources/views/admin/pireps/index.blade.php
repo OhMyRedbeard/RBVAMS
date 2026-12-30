@@ -8,7 +8,7 @@
         <div>
             <p class="adm-breadcrumb"><a href="{{ route('admin.dashboard') }}">RBVAMS</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> PIREPs</p>
             <h2>Pilot reports</h2>
-            <p>Review flight reports filed by pilots on the portal or sent by WingACARS. Approving a PIREP adds its city pair to schedules once and saves the fare class snapshot. Rejecting it changes nothing.</p>
+            <p>Review flight reports filed by pilots on the portal or sent by WingACARS. Approving a PIREP adds its city pair to schedules once. Passenger count or cargo carried stays with the report. Rejecting it changes nothing.</p>
         </div>
         <div class="adm-page-actions">
             <a class="btn adm-btn-outline" href="{{ route('pireps.create') }}" target="_blank" rel="noopener">

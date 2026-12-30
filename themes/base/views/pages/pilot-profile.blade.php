@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot center</p>
             <h1 class="rb-page-title">My profile</h1>
-            <p class="rb-page-lead">Update your pilot details or choose a new password. Your email address is used to sign in.</p>
+            <p class="rb-page-lead">Update your details or change your password.</p>
         </div>
     </section>
 
@@ -28,7 +28,6 @@
                 <div class="col-lg-8">
                     <div class="rb-panel rb-form">
                         <h2 class="rb-panel-title">Account details</h2>
-                        <p class="rb-panel-sub">Your name appears on PIREPs, the pilot roster and your public pilot record.</p>
 
                         <form method="POST" action="{{ route('pilot.profile.update') }}" novalidate>
                             @csrf
@@ -70,7 +69,7 @@
                             </div>
 
                             <div class="rb-form-actions justify-content-between mt-4">
-                                <span class="rb-form-note">Need your API key? It is on the pilot center dashboard.</span>
+                                <span class="rb-form-note">Your API key is on the pilot center page.</span>
                                 <div class="d-flex flex-wrap gap-2">
                                     <a class="btn rb-btn-ghost" href="{{ route('pilot.dashboard') }}">Cancel</a>
                                     <button type="submit" class="btn rb-btn-primary">
@@ -97,7 +96,6 @@
 
                     <div class="rb-panel">
                         <h2 class="rb-panel-title">Sign out</h2>
-                        <p class="rb-panel-sub">Finished for now? Sign out on this device.</p>
                         <form method="POST" action="{{ route('pilot.logout') }}">
                             @csrf
                             <button type="submit" class="btn rb-btn-ghost w-100"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</button>

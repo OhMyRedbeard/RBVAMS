@@ -32,7 +32,7 @@ class DashboardController extends Controller
             ->get();
 
         $recentBookings = Booking::query()
-            ->with(['pilot', 'schedule.departureAirport', 'schedule.arrivalAirport'])
+            ->with(['pilot', 'departureAirport', 'arrivalAirport', 'airframeType'])
             ->latest()
             ->limit(5)
             ->get();

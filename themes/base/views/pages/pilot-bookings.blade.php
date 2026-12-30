@@ -11,7 +11,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot center</p>
             <h1 class="rb-page-title">My bookings</h1>
-            <p class="rb-page-lead">Every flight you have booked with your pilot account. Open bookings wait in WingACARS as bids until a PIREP is filed.</p>
+            <p class="rb-page-lead">All your booked flights. Open bookings wait in WingACARS until you file a PIREP.</p>
         </div>
     </section>
 
@@ -27,7 +27,7 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div class="d-flex flex-wrap gap-2">
                     <span class="rb-chip rb-chip-accent"><i class="bi bi-ticket-perforated" aria-hidden="true"></i> {{ $bookings->total() }} {{ \Illuminate\Support\Str::plural('booking', $bookings->total()) }}</span>
-                    <span class="rb-chip rb-chip-gold"><i class="bi bi-send" aria-hidden="true"></i> {{ $unflownCount }} open on this page</span>
+                    <span class="rb-chip rb-chip-gold"><i class="bi bi-send" aria-hidden="true"></i> {{ $unflownCount }} open</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn rb-btn-soft" href="{{ route('pilot.dashboard') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Pilot center</a>
@@ -39,15 +39,15 @@
                 <div class="rb-empty">
                     <div class="rb-empty-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></div>
                     <h3>No bookings yet</h3>
-                    <p>Search the schedule board by airframe and city pair. Your booking appears here with its fare class and is ready for WingACARS as a bid.</p>
+                    <p>Find a route, book your flight, and it will appear here.</p>
                     <a class="btn rb-btn-primary" href="{{ route('book.index') }}"><i class="bi bi-search" aria-hidden="true"></i> Book your first flight</a>
                 </div>
             @else
                 <div class="d-md-none d-grid gap-3 mb-3">
                     @foreach ($bookings as $booking)
                         @php
-                            $schedule = $booking->schedule;
-                            $farePrice = $booking->fare_price ?? $booking->scheduleFare?->price;
+                            $departure = $booking->departureAirport;
+                            $arrival = $booking->arrivalAirport;
                             $isCargo = $booking->isCargo();
                         @endphp
                         <article class="rb-booking-card">
@@ -63,20 +63,15 @@
                             </div>
                             <div>
                                 <div class="rb-route-pair">
-                                    {{ $schedule->departureAirport->icao }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $schedule->arrivalAirport->icao }}
+                                    {{ $departure?->icao ?? '—' }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $arrival?->icao ?? '—' }}
                                 </div>
                                 <div class="rb-route-place">
-                                    {{ $booking->flight_number }} &middot; {{ number_format($schedule->distance_nm) }} nm &middot; {{ $isCargo ? 'Cargo' : 'Passenger' }} &middot; {{ $booking->created_at->format('M j, Y') }}
+                                    {{ $booking->flight_number }} &middot; {{ number_format((int) $booking->distance_nm) }} nm &middot; {{ $isCargo ? 'Cargo' : 'Passenger' }} &middot; {{ $booking->created_at->format('M j, Y') }}
                                 </div>
                             </div>
                             <div class="rb-booking-card-meta">
                                 <span><strong>{{ $booking->airframeType?->short_name ?? $booking->airframe_name }}</strong></span>
-                                <span>
-                                    {{ $booking->classLabel() }}
-                                    @if ($farePrice !== null)
-                                        &middot; {{ money($farePrice) }} {{ $booking->fareUnitLabel() }}
-                                    @endif
-                                </span>
+                                <span>{{ $isCargo ? 'Cargo' : 'Passenger' }}</span>
                                 @if ($booking->isFlown() && $booking->pirep?->reference)
                                     <span>PIREP {{ $booking->pirep->reference }}</span>
                                 @endif
@@ -96,7 +91,7 @@
                                     <th scope="col">Reference</th>
                                     <th scope="col">Flight</th>
                                     <th scope="col">Airframe</th>
-                                    <th scope="col">Fare class</th>
+                                    <th scope="col">Flight type</th>
                                     <th scope="col">Status</th>
                                     <th scope="col" class="text-end"><span class="visually-hidden">View</span></th>
                                 </tr>
@@ -104,8 +99,8 @@
                             <tbody>
                                 @foreach ($bookings as $booking)
                                     @php
-                                        $schedule = $booking->schedule;
-                                        $farePrice = $booking->fare_price ?? $booking->scheduleFare?->price;
+                                        $departure = $booking->departureAirport;
+                                        $arrival = $booking->arrivalAirport;
                                         $isCargo = $booking->isCargo();
                                     @endphp
                                     <tr>
@@ -115,10 +110,10 @@
                                         </td>
                                         <td>
                                             <div class="rb-route-pair">
-                                                {{ $schedule->departureAirport->icao }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $schedule->arrivalAirport->icao }}
+                                                {{ $departure?->icao ?? '—' }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $arrival?->icao ?? '—' }}
                                             </div>
                                             <div class="rb-route-place">
-                                                {{ $booking->flight_number }} &middot; {{ $schedule->distance_nm }} nm &middot; {{ $isCargo ? 'Cargo' : 'Passenger' }}
+                                                {{ $booking->flight_number }} &middot; {{ (int) $booking->distance_nm }} nm &middot; {{ $isCargo ? 'Cargo' : 'Passenger' }}
                                             </div>
                                         </td>
                                         <td>
@@ -126,10 +121,7 @@
                                             <div class="rb-route-place">{{ $booking->airframeType?->short_name ?? $booking->airframe_name }}</div>
                                         </td>
                                         <td class="text-nowrap">
-                                            <strong>{{ $booking->classLabel() }}</strong>
-                                            @if ($farePrice !== null)
-                                                <div class="rb-route-place">{{ money($farePrice) }} {{ $booking->fareUnitLabel() }}</div>
-                                            @endif
+                                            <strong>{{ $isCargo ? 'Cargo' : 'Passenger' }}</strong>
                                         </td>
                                         <td class="text-nowrap">
                                             @if (! $booking->isFlown())

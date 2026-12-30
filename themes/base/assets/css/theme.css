@@ -997,13 +997,13 @@ html {
     border-top: 1px solid var(--rb-line);
 }
 
-.rb-route-price {
+.rb-route-type {
     color: var(--rb-muted);
     font-size: 0.78rem;
     line-height: 1.2;
 }
 
-.rb-route-price strong {
+.rb-route-type strong {
     display: block;
     margin-top: 0.25rem;
     color: var(--rb-text);

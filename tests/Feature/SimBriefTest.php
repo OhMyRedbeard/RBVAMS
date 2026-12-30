@@ -7,7 +7,6 @@ use App\Models\Pilot;
 use App\Models\Schedule;
 use App\Services\Settings;
 use App\Services\SimBriefService;
-use App\Support\Weight;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -28,11 +27,11 @@ class SimBriefTest extends TestCase
         if ($type === 'cargo') {
             $from = $this->airport('KLAX', 'Los Angeles International Airport', 'Los Angeles', 33.9425, -118.4081);
             $to = $this->airport('KPHX', 'Phoenix Sky Harbor International Airport', 'Phoenix', 33.4343, -112.0116);
-            $airframe = $this->cargoAirframe('B77F', 2, 9000, 180000);
+            $airframe = $this->cargoAirframe('B77F', 9000, 'lbs', '746599_1746819859336');
         } else {
             $from = $this->airport('KDTW', 'Detroit Metropolitan Wayne County Airport', 'Detroit', 42.2124, -83.3534);
             $to = $this->airport('KDCA', 'Ronald Reagan Washington National Airport', 'Arlington', 38.8512, -77.0402);
-            $airframe = $this->airframe('B738', 160, 3000);
+            $airframe = $this->airframe('B738', 3000, 'lbs', '746599_1761165451022');
         }
 
         $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
@@ -41,11 +40,8 @@ class SimBriefTest extends TestCase
             'departure_airport_id' => $from->id,
             'arrival_airport_id' => $to->id,
             'distance_nm' => $type === 'cargo' ? 320 : 360,
-            'base_fare' => $type === 'cargo' ? '162.00' : '59.00',
             'flight_type' => $type,
         ]);
-
-        $class = $airframe->classesForType($type)->firstOrFail();
 
         $booking = Booking::query()->create([
             'pilot_id' => $pilot->id,
@@ -53,13 +49,7 @@ class SimBriefTest extends TestCase
             'schedule_id' => $schedule->id,
             'airframe_type_id' => $airframe->id,
             'airframe_name' => $airframe->full_name,
-            'airframe_class_id' => $class->id,
-            'fare_code' => $class->code,
-            'fare_name' => $class->name,
-            'fare_price' => $class->price,
-            'fare_type' => $type,
-            'fare_unit' => $class->unit(),
-            'class_capacity' => $airframe->isCargo() ? $airframe->cargo_capacity_lbs : $airframe->passenger_capacity,
+            'flight_type' => $type,
         ]);
 
         return [$pilot, $booking];
@@ -189,7 +179,8 @@ class SimBriefTest extends TestCase
         $this->assertSame('RBV'.$passengerBooking->id, $query['static_id']);
         $this->assertSame('LBS', $query['units']);
         $this->assertSame('lido', $query['planformat']);
-        $this->assertSame('160', $query['pax']);
+        $this->assertSame('746599_1761165451022', $query['airframe_id']);
+        $this->assertArrayNotHasKey('pax', $query);
         $this->assertArrayNotHasKey('cargo', $query);
         $this->assertSame((string) self::TIMESTAMP, $query['timestamp']);
         $this->assertSame($outputPage, $query['outputpage']);
@@ -203,7 +194,9 @@ class SimBriefTest extends TestCase
 
         parse_str(parse_url($cargoDispatch['loader_url'], PHP_URL_QUERY), $cargoQuery);
         $this->assertSame('B77F', $cargoQuery['type']);
-        $this->assertSame('180', $cargoQuery['cargo']);
+        $this->assertSame('746599_1746819859336', $cargoQuery['airframe_id']);
+        $this->assertSame('LBS', $cargoQuery['units']);
+        $this->assertArrayNotHasKey('cargo', $cargoQuery);
         $this->assertArrayNotHasKey('pax', $cargoQuery);
         $this->assertSame('Cargo', $cargoBooking->schedule->flight_type_label);
         $this->assertNotNull($cargoPilot);
@@ -345,19 +338,17 @@ class SimBriefTest extends TestCase
         $this->assertSame($xmlUrl, $booking->simbrief_url);
     }
 
-    public function test_cargo_dispatch_uses_the_airframe_weight_unit_and_total_capacity(): void
+    public function test_cargo_dispatch_uses_the_airframe_weight_unit_and_variant_id(): void
     {
         $from = $this->airport('KLAX', 'Los Angeles International Airport', 'Los Angeles', 33.9425, -118.4081);
         $to = $this->airport('KPHX', 'Phoenix Sky Harbor International Airport', 'Phoenix', 33.4343, -112.0116);
-        $airframe = $this->cargoAirframe('B77F', 0, 9000, Weight::toLbs(180000, 'kg'), '2.50', [], 'kg');
-        $cargoClass = $airframe->classes()->where('code', 'C')->firstOrFail();
+        $airframe = $this->cargoAirframe('B77F', 9000, 'kg', '746599_1746819859336');
         $pilot = $this->pilot('Casey Kim', 'casey@example.test');
 
         $schedule = Schedule::query()->create([
             'departure_airport_id' => $from->id,
             'arrival_airport_id' => $to->id,
             'distance_nm' => 320,
-            'base_fare' => '500.00',
             'flight_type' => 'cargo',
         ]);
 
@@ -367,13 +358,7 @@ class SimBriefTest extends TestCase
             'schedule_id' => $schedule->id,
             'airframe_type_id' => $airframe->id,
             'airframe_name' => $airframe->full_name,
-            'airframe_class_id' => $cargoClass->id,
-            'fare_code' => 'C',
-            'fare_name' => 'Cargo',
-            'fare_price' => '2.50',
-            'fare_type' => 'cargo',
-            'fare_unit' => 'kg',
-            'class_capacity' => $airframe->cargo_capacity_lbs,
+            'flight_type' => 'cargo',
         ]);
 
         $this->enableSimBrief();
@@ -383,8 +368,83 @@ class SimBriefTest extends TestCase
 
         parse_str(parse_url($dispatch['loader_url'], PHP_URL_QUERY), $query);
         $this->assertSame('KGS', $query['units']);
-        $this->assertSame('180', $query['cargo']);
+        $this->assertSame('746599_1746819859336', $query['airframe_id']);
+        $this->assertArrayNotHasKey('cargo', $query);
         $this->assertArrayNotHasKey('pax', $query);
         $this->assertSame('B77F', $query['type']);
+    }
+
+    public function test_custom_booking_dispatch_uses_booking_route_and_numeric_flight_number(): void
+    {
+        $from = $this->airport('KSEA', 'Seattle-Tacoma International Airport', 'Seattle', 47.4502, -122.3088);
+        $to = $this->airport('KPDX', 'Portland International Airport', 'Portland', 45.5887, -122.5975);
+        $airframe = $this->airframe('A20N', 3300, 'kg', '337364_1631550522735');
+        $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
+
+        $booking = Booking::query()->create([
+            'pilot_id' => $pilot->id,
+            'flight_number' => 'CUSTOM842',
+            'schedule_id' => null,
+            'departure_airport_id' => $from->id,
+            'arrival_airport_id' => $to->id,
+            'distance_nm' => 130,
+            'airframe_type_id' => $airframe->id,
+            'airframe_name' => $airframe->full_name,
+            'flight_type' => 'passenger',
+        ]);
+
+        $this->enableSimBrief();
+
+        $dispatch = app(SimBriefService::class)->dispatchFor($booking, self::TIMESTAMP);
+        $this->assertNotNull($dispatch);
+
+        parse_str(parse_url($dispatch['loader_url'], PHP_URL_QUERY), $query);
+        $this->assertSame('KSEA', $query['orig']);
+        $this->assertSame('KPDX', $query['dest']);
+        $this->assertSame('A20N', $query['type']);
+        $this->assertSame('842', $query['fltnum']);
+        $this->assertSame('RBV842', $query['callsign']);
+        $this->assertSame('337364_1631550522735', $query['airframe_id']);
+        $this->assertSame('KGS', $query['units']);
+        $this->assertArrayNotHasKey('pax', $query);
+        $this->assertArrayNotHasKey('cargo', $query);
+
+        // The custom confirmation page offers the SimBrief plan.
+        $this->actingAsPilot($pilot)->get(route('book.show', $booking->reference))
+            ->assertOk()
+            ->assertSee('KSEA')
+            ->assertSee('KPDX')
+            ->assertSee('Generate SimBrief flight plan');
+    }
+
+    public function test_dispatch_omits_airframe_id_when_the_airframe_uses_the_simbrief_type_default(): void
+    {
+        $from = $this->airport('KDTW');
+        $to = $this->airport('KDCA');
+        $airframe = $this->airframe('A20N');
+        $pilot = $this->pilot('Jamie Cole', 'jamie@example.test');
+
+        $schedule = Schedule::query()->create([
+            'departure_airport_id' => $from->id,
+            'arrival_airport_id' => $to->id,
+            'distance_nm' => 360,
+        ]);
+
+        $booking = Booking::query()->create([
+            'pilot_id' => $pilot->id,
+            'flight_number' => $schedule->flight_number,
+            'schedule_id' => $schedule->id,
+            'airframe_type_id' => $airframe->id,
+            'airframe_name' => $airframe->full_name,
+            'flight_type' => 'passenger',
+        ]);
+
+        $this->enableSimBrief();
+
+        $dispatch = app(SimBriefService::class)->dispatchFor($booking, self::TIMESTAMP);
+        $this->assertNotNull($dispatch);
+        parse_str(parse_url($dispatch['loader_url'], PHP_URL_QUERY), $query);
+        $this->assertSame('A20N', $query['type']);
+        $this->assertArrayNotHasKey('airframe_id', $query);
     }
 }

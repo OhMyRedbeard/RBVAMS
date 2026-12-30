@@ -89,6 +89,7 @@ Route::prefix('pilot')->name('pilot.')->group(function (): void {
 Route::middleware(['auth:pilot', EnsurePilotIsActive::class])->group(function (): void {
     Route::get('/book', [BookingController::class, 'index'])->name('book.index');
     Route::post('/book', [BookingController::class, 'store'])->name('book.store');
+    Route::post('/book/custom', [BookingController::class, 'storeCustom'])->name('book.custom.store');
     Route::get('/bookings/{booking:reference}', [BookingController::class, 'show'])->name('book.show');
     Route::get('/bookings/{booking:reference}/simbrief/callback', [BookingController::class, 'simbriefCallback'])->name('book.simbrief.callback');
 

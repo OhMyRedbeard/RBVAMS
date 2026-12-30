@@ -16,19 +16,6 @@ if (! function_exists('setting')) {
     }
 }
 
-if (! function_exists('money')) {
-    /**
-     * Format a fare amount for display.
-     */
-    function money(float|int|string|null $amount, bool $absolute = false): string
-    {
-        $value = (float) ($amount ?? 0);
-        $sign = $value < 0 && ! $absolute ? '-' : '';
-
-        return $sign.'$'.number_format(abs($value), 2);
-    }
-}
-
 if (! function_exists('appearance')) {
     function appearance(): Appearance
     {
@@ -88,16 +75,6 @@ if (! function_exists('weight_unit_label')) {
     }
 }
 
-if (! function_exists('weight_value')) {
-    /**
-     * Whole number of the stored pound weight in the display unit.
-     */
-    function weight_value(int|float|string|null $lbs, ?string $unit = null): int
-    {
-        return \App\Support\Weight::fromLbs($lbs, $unit);
-    }
-}
-
 if (! function_exists('weight')) {
     /**
      * Format a stored pound weight in the given airframe unit (default pounds).
@@ -109,21 +86,6 @@ if (! function_exists('weight')) {
         }
 
         return \App\Support\Weight::format($lbs, $unit);
-    }
-}
-
-if (! function_exists('fare_unit_label')) {
-    /**
-     * Price label for a booking or PIREP fare unit snapshot.
-     */
-    function fare_unit_label(?string $unit): string
-    {
-        return match ($unit) {
-            'kg' => 'per kg',
-            'lbs' => 'per lb',
-            '100lbs' => 'per 100 lb',
-            default => 'per seat',
-        };
     }
 }
 

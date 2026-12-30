@@ -13,7 +13,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Pilot center</p>
             <h1 class="rb-page-title">Welcome back, {{ $pilot->name }}.</h1>
-            <p class="rb-page-lead">Your pilot record, bookings and WingACARS connection all live here.</p>
+            <p class="rb-page-lead">Your flights, bookings and WingACARS details.</p>
         </div>
     </section>
 
@@ -86,7 +86,7 @@
                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                             <div>
                                 <h2 class="rb-panel-title mb-1">WingACARS connection</h2>
-                                <p class="rb-panel-sub mb-0">Enter this site address and your personal API key in WingACARS. The app uses them to fetch your bids and file PIREPs.</p>
+                                <p class="rb-panel-sub mb-0">Add this address and your API key to WingACARS to fetch bids and file PIREPs.</p>
                             </div>
                             <span class="rb-chip rb-chip-gold"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> ACARS ready</span>
                         </div>
@@ -109,7 +109,7 @@
                                     <i class="bi bi-clipboard" aria-hidden="true"></i> Copy
                                 </button>
                             </div>
-                            <div class="form-text">Keep this key private. Anyone with it can fetch your bids and file flights as you.</div>
+                            <div class="form-text">Keep this key private.</div>
                         </div>
 
                         <form method="POST" action="{{ route('pilot.api-key.regenerate') }}" onsubmit="return confirm('Regenerate your API key? WingACARS will stop working until you enter the new key.');">
@@ -126,7 +126,7 @@
                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                             <div>
                                 <h2 class="rb-panel-title mb-1">Your bookings</h2>
-                                <p class="rb-panel-sub mb-0">Booked flights become WingACARS bids until a PIREP is filed.</p>
+                                <p class="rb-panel-sub mb-0">Open bookings wait in WingACARS.</p>
                             </div>
                             <span class="rb-chip rb-chip-accent"><i class="bi bi-ticket-perforated" aria-hidden="true"></i> {{ $unflownCount }} open {{ \Illuminate\Support\Str::plural('bid', $unflownCount) }}</span>
                         </div>
@@ -135,23 +135,24 @@
                             <div class="rb-empty flex-grow-1 py-4">
                                 <div class="rb-empty-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></div>
                                 <h3>No bookings yet</h3>
-                                <p>Pick a route and airframe from the schedule board. Your booking appears in WingACARS as a bid.</p>
+                                <p>Find a route, book your flight, and it will show up in WingACARS.</p>
                                 <a class="btn rb-btn-primary" href="{{ route('book.index') }}"><i class="bi bi-search" aria-hidden="true"></i> Book a flight</a>
                             </div>
                         @else
                             <div class="rb-flight-list flex-grow-1">
                                 @foreach ($bookings as $booking)
                                     @php
-                                        $schedule = $booking->schedule;
+                                        $departure = $booking->departureAirport;
+                                        $arrival = $booking->arrivalAirport;
                                         $isFlown = $booking->isFlown();
                                     @endphp
                                     <div class="rb-flight-row">
                                         <div class="rb-flight-date">{{ $booking->created_at->format('M j') }}</div>
                                         <div>
                                             <div class="rb-flight-route">
-                                                {{ $schedule->departureAirport->icao }} <i class="bi bi-airplane-fill" aria-hidden="true"></i> {{ $schedule->arrivalAirport->icao }}
+                                                {{ $departure?->icao ?? '—' }} <i class="bi bi-airplane-fill" aria-hidden="true"></i> {{ $arrival?->icao ?? '—' }}
                                             </div>
-                                            <div class="rb-flight-meta">{{ $booking->flight_number }} &middot; {{ $booking->classLabel() }}</div>
+                                            <div class="rb-flight-meta">{{ $booking->flight_number }} &middot; {{ $booking->isCargo() ? 'Cargo' : 'Passenger' }}</div>
                                         </div>
                                         <div class="rb-flight-time">
                                             @if ($isFlown)
@@ -178,13 +179,13 @@
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <div>
                                 <h2 class="rb-panel-title mb-1">Recent PIREPs</h2>
-                                <p class="rb-panel-sub mb-0">Manual reports and WingACARS flights linked to your pilot account.</p>
+                                <p class="rb-panel-sub mb-0">Your latest flight reports.</p>
                             </div>
                             <a class="btn rb-btn-soft btn-sm" href="{{ route('pireps.create') }}"><i class="bi bi-journal-plus" aria-hidden="true"></i> New PIREP</a>
                         </div>
 
                         @if ($recentPireps->isEmpty())
-                            <p class="rb-panel-sub mb-0">You have not filed a PIREP yet. Book a flight, fly it, and file the report by hand or through WingACARS.</p>
+                            <p class="rb-panel-sub mb-0">No PIREPs yet. Book a flight, fly it, and file your report here or in WingACARS.</p>
                         @else
                             <div class="rb-flight-list">
                                 @foreach ($recentPireps as $pirep)
@@ -210,7 +211,6 @@
                 <div class="col-lg-4">
                     <div class="rb-panel h-100">
                         <h2 class="rb-panel-title">Pilot tools</h2>
-                        <p class="rb-panel-sub">Everything tied to your pilot account.</p>
                         <div class="d-grid gap-2">
                             <a class="btn rb-btn-soft" href="{{ route('pilots.index') }}"><i class="bi bi-person-badge" aria-hidden="true"></i> My public pilot record</a>
                             <a class="btn rb-btn-soft" href="{{ route('pilot.profile.edit') }}"><i class="bi bi-gear" aria-hidden="true"></i> Profile and password</a>

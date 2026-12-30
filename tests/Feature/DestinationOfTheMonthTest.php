@@ -200,7 +200,7 @@ class DestinationOfTheMonthTest extends TestCase
         $guest->assertSee('PHNL');
         $guest->assertSee('2026 Destination of the Month Award');
         $guest->assertSee('2025 Destination of the Month Award');
-        $guest->assertSee('Complete all 3 destinations published for 2026 within that calendar year.');
+        $guest->assertSee('Land at all 3 2026 destinations.');
         $guest->assertSee('Sign in to track progress');
         $guest->assertSee(route('pilot.login'), false);
         $guest->assertDontSee('name="pilot"', false);
@@ -238,7 +238,7 @@ class DestinationOfTheMonthTest extends TestCase
         DestinationMonth::query()->delete();
         $empty = $this->get('/destinations');
         $empty->assertOk();
-        $empty->assertSee('No destinations have been published yet');
+        $empty->assertSee('No destinations yet');
         $empty->assertViewHas('hasDestinations', false);
     }
 

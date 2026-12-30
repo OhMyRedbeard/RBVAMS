@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Monthly flying challenge</p>
             <h1 class="rb-page-title">Destination of the Month</h1>
-            <p class="rb-page-lead">One destination is chosen for each month. Land there during that month with an approved PIREP to complete it. Complete every destination published for a calendar year to earn that year's award.</p>
+            <p class="rb-page-lead">Each month has one destination. Land there that month, and complete the year to earn the annual award.</p>
         </div>
     </section>
 
@@ -16,8 +16,8 @@
             @if (! $hasDestinations)
                 <div class="rb-empty">
                     <div class="rb-empty-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></div>
-                    <h3>No destinations have been published yet</h3>
-                    <p>The airline has not chosen a destination of the month yet. Check back soon, or browse the live route board for your next flight.</p>
+                    <h3>No destinations yet</h3>
+                    <p>Check back soon to see where to fly next.</p>
                     <div class="d-flex flex-wrap justify-content-center gap-2">
                         <a class="btn rb-btn-primary" href="{{ route('schedules.index') }}"><i class="bi bi-signpost-2" aria-hidden="true"></i> Explore schedules</a>
                         <a class="btn rb-btn-soft" href="{{ route('pireps.create') }}">File a PIREP</a>
@@ -81,8 +81,8 @@
                         <div class="rb-panel mb-5">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                                 <div>
-                                    <h2 class="rb-panel-title mb-1">No destination is posted for {{ \Modules\Destinations\Models\DestinationMonth::MONTHS[$currentMonth] }} {{ $currentYear }} yet</h2>
-                                    <p class="rb-panel-sub mb-0">The airline has not chosen this month's destination yet. Browse the calendar below for the destinations that are already open.</p>
+                                    <h2 class="rb-panel-title mb-1">No destination yet for {{ \Modules\Destinations\Models\DestinationMonth::MONTHS[$currentMonth] }} {{ $currentYear }}</h2>
+                                    <p class="rb-panel-sub mb-0">Check the calendar below for other destinations.</p>
                                 </div>
                                 <span class="rb-chip"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ $currentYear }}</span>
                             </div>
@@ -93,7 +93,7 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
                     <div>
                         <h2 class="rb-subhead mb-1">{{ $year }} destination calendar</h2>
-                        <p class="rb-form-note mb-0">A landing counts when your approved PIREP arrives at the destination airport with a flight date inside that month.</p>
+                        <p class="rb-form-note mb-0">A landing counts when your approved PIREP arrives at that airport during the month.</p>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2" aria-label="Choose a calendar year">
                         @foreach ($years as $option)
@@ -190,7 +190,7 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div>
                         <h2 class="rb-subhead mb-1">Annual awards</h2>
-                        <p class="rb-form-note mb-0">Each award is earned by completing every destination published for that calendar year. Awards are calculated live from approved PIREPs.</p>
+                        <p class="rb-form-note mb-0">Land at every destination in a year to earn that year's award.</p>
                     </div>
                     <span class="rb-chip rb-chip-accent"><i class="bi bi-trophy-fill" aria-hidden="true"></i> {{ count($awards) }} {{ \Illuminate\Support\Str::plural('award', count($awards)) }}</span>
                 </div>
@@ -217,7 +217,7 @@
                                 </div>
 
                                 <h3 class="rb-award-title">{{ $award['year'] }} Destination of the Month Award</h3>
-                                <p class="rb-award-desc">Complete all {{ $award['total'] }} {{ \Illuminate\Support\Str::plural('destination', $award['total']) }} published for {{ $award['year'] }} within that calendar year.</p>
+                                <p class="rb-award-desc">Land at all {{ $award['total'] }} {{ $award['year'] }} {{ \Illuminate\Support\Str::plural('destination', $award['total']) }}.</p>
 
                                 <div class="rb-award-target">
                                     <i class="bi bi-bullseye" aria-hidden="true"></i>
@@ -255,7 +255,7 @@
                 @unless ($currentPilot)
                     <p class="rb-form-note mt-4 mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Sign in to your pilot account to track your landings and annual award progress. Only approved PIREPs count.
+                        Sign in to track your landings and awards.
                     </p>
                 @endunless
             @endif

@@ -115,13 +115,12 @@ class UnifiedAccountsTest extends TestCase
 
         $from = $this->airport('KDTW');
         $to = $this->airport('KDCA');
-        $airframe = $this->airframe('B738', 160, 3000);
+        $airframe = $this->airframe('B738');
 
         Schedule::query()->create([
             'departure_airport_id' => $from->id,
             'arrival_airport_id' => $to->id,
             'distance_nm' => 360,
-            'base_fare' => '59.00',
         ]);
 
         $this->post(route('book.store'), [

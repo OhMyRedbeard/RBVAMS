@@ -67,6 +67,15 @@ done < <(git ls-files 'storage/**/.gitignore' 'storage/.gitignore' 'bootstrap/ca
 
 printf '%s\n' "$version" > "$staging/rbvams/VERSION"
 
+# Match the permissions of a fresh Linux checkout so shared hosts can read the files.
+find "$staging/rbvams" -type d -exec chmod 755 {} +
+find "$staging/rbvams" -type f -exec chmod 644 {} +
+while IFS= read -r file; do
+    if [[ -f "$staging/rbvams/$file" ]]; then
+        chmod 755 "$staging/rbvams/$file"
+    fi
+done < <(git ls-files -s | awk '$1 == "100755" { print $4 }')
+
 mkdir -p "$dist_dir"
 rm -f "$archive" "$archive.sha256"
 (cd "$staging" && zip -r -q -9 -X "$archive" rbvams)

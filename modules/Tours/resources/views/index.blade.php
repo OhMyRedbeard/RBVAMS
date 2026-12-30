@@ -7,7 +7,7 @@
         <div class="container">
             <p class="rb-page-eyebrow">Structured flight challenges</p>
             <h1 class="rb-page-title">Tours</h1>
-            <p class="rb-page-lead">A tour is a set of legs with a beginning and an end. Fly the legs in your own time, file your PIREPs, and check your progress from your pilot account.</p>
+            <p class="rb-page-lead">A set of routes to fly at your own pace.</p>
         </div>
     </section>
 
@@ -17,7 +17,7 @@
                 <div class="rb-empty">
                     <div class="rb-empty-icon"><i class="bi bi-map" aria-hidden="true"></i></div>
                     <h3>No tours are open right now</h3>
-                    <p>The airline has not published any tours yet. Check back soon, or browse the live route board for your next flight.</p>
+                    <p>Check back soon, or explore the schedules for your next flight.</p>
                     <div class="d-flex flex-wrap justify-content-center gap-2">
                         <a class="btn rb-btn-primary" href="{{ route('schedules.index') }}"><i class="bi bi-signpost-2" aria-hidden="true"></i> Explore schedules</a>
                         <a class="btn rb-btn-soft" href="{{ route('pireps.create') }}">File a PIREP</a>
@@ -73,7 +73,7 @@
 
                                 <div class="rb-tour-card-foot">
                                     <span class="rb-tour-card-note">
-                                        <i class="bi bi-info-circle" aria-hidden="true"></i> Progress is checked against your approved PIREPs.
+                                        <i class="bi bi-info-circle" aria-hidden="true"></i> Fly the legs in any order.
                                     </span>
                                     <a class="btn rb-btn-soft btn-sm" href="{{ route('tours.show', $tour) }}">
                                         View tour <i class="bi bi-arrow-right" aria-hidden="true"></i>

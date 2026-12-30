@@ -61,8 +61,6 @@ class PirepController extends Controller
             'airframeType',
             'reviewer',
             'pilot',
-            'airframeClass',
-            'scheduleFare',
         ]);
         $pirep->loadCount('positions');
 
@@ -80,8 +78,7 @@ class PirepController extends Controller
         }
 
         $message = "PIREP {$pirep->reference} approved. "
-            .($result['created'] ? 'Its city pair was added to the schedules. ' : 'Its city pair already had a schedule, so no duplicate was added. ')
-            .'Fare class: '.($result['fare_code'] ? $result['fare_code'].' · ' : '')."{$result['fare_name']}.";
+            .($result['created'] ? 'Its city pair was added to the schedules.' : 'Its city pair already had a schedule, so no duplicate was added.');
 
         return redirect()->route('admin.pireps.show', $pirep)->with('success', $message);
     }

@@ -15,12 +15,10 @@ class BookingController extends Controller
     {
         $bookings = Booking::query()
             ->with([
-                'schedule.departureAirport',
-                'schedule.arrivalAirport',
+                'departureAirport',
+                'arrivalAirport',
                 'airframeType',
-                'airframeClass',
                 'pilot',
-                'scheduleFare',
                 'pirep',
             ])
             ->latest()

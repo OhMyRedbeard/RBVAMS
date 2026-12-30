@@ -40,56 +40,38 @@ class AcarsApiTest extends TestCase
         ]);
     }
 
-    private function makeAirframe(string $icao = 'B738', int $seats = 160, int $range = 3000, ?int $cargo = null, string $weightUnit = 'lbs'): AirframeType
+    private function makeAirframe(string $icao = 'B738', int $range = 3000, bool $cargo = false, string $weightUnit = 'lbs'): AirframeType
     {
-        $isCargo = $cargo !== null;
-        $airframe = AirframeType::query()->create([
+        return AirframeType::query()->create([
             'icao_code' => $icao,
             'manufacturer' => 'Boeing',
             'name' => $icao === 'B77F' ? '777F' : '737-800',
-            'type' => $isCargo ? AirframeType::TYPE_CARGO : AirframeType::TYPE_PASSENGER,
+            'type' => $cargo ? AirframeType::TYPE_CARGO : AirframeType::TYPE_PASSENGER,
             'weight_unit' => $weightUnit,
-            'passenger_capacity' => $isCargo ? 0 : $seats,
-            'cargo_capacity_lbs' => $cargo,
             'range_nm' => $range,
             'cruise_speed_kts' => 450,
         ]);
-
-        $airframe->classes()->create($isCargo
-            ? ['code' => 'C', 'price' => '2.50', 'sort_order' => 50]
-            : ['code' => 'Y', 'price' => '59.00', 'sort_order' => 40]);
-
-        return $airframe->refresh();
     }
 
-    private function makeRoute(Airport $from, Airport $to, int $distance = 360, string $type = 'passenger', string $baseFare = '59.00'): Schedule
+    private function makeRoute(Airport $from, Airport $to, int $distance = 360, string $type = 'passenger'): Schedule
     {
         return Schedule::query()->create([
             'departure_airport_id' => $from->id,
             'arrival_airport_id' => $to->id,
             'distance_nm' => $distance,
-            'base_fare' => $baseFare,
             'flight_type' => $type,
         ]);
     }
 
     private function makeBooking(Pilot $pilot, Schedule $schedule, AirframeType $airframe): Booking
     {
-        $class = $airframe->classesForType($schedule->flight_type)->firstOrFail();
-
         return Booking::query()->create([
             'pilot_id' => $pilot->id,
             'schedule_id' => $schedule->id,
             'airframe_type_id' => $airframe->id,
             'airframe_name' => $airframe->full_name,
             'flight_number' => $schedule->flight_number,
-            'airframe_class_id' => $class->id,
-            'fare_code' => $class->code,
-            'fare_name' => $class->name,
-            'fare_price' => $class->price,
-            'fare_type' => $schedule->flight_type,
-            'fare_unit' => $class->unit(),
-            'class_capacity' => $airframe->isCargo() ? $airframe->cargo_capacity_lbs : $airframe->passenger_capacity,
+            'flight_type' => $schedule->flight_type,
         ]);
     }
 
@@ -156,7 +138,7 @@ class AcarsApiTest extends TestCase
 
         $from = $this->makeAirport('KDTW', 42.2124, -83.3534);
         $to = $this->makeAirport('KDCA', 38.8521, -77.0377);
-        $airframe = $this->makeAirframe('B738', 160, 3000);
+        $airframe = $this->makeAirframe('B738');
         $schedule = $this->makeRoute($from, $to, 360);
 
         $booking = $this->makeBooking($pilot, $schedule, $airframe);
@@ -222,7 +204,7 @@ class AcarsApiTest extends TestCase
         $other = $this->makePilot('Riley Chen', 'riley@example.test');
         $from = $this->makeAirport('KDTW');
         $to = $this->makeAirport('KDCA');
-        $airframe = $this->makeAirframe('B738', 160, 3000);
+        $airframe = $this->makeAirframe('B738');
         $schedule = $this->makeRoute($from, $to, 360);
         $booking = $this->makeBooking($pilot, $schedule, $airframe);
 
@@ -243,7 +225,7 @@ class AcarsApiTest extends TestCase
         $this->assertSame($booking->id, (int) $pirep->booking_id);
         $this->assertSame($schedule->id, (int) $pirep->schedule_id);
         $this->assertSame($booking->flight_number, $pirep->flight_number);
-        $this->assertSame(160, (int) $pirep->passengers);
+        $this->assertSame(0, (int) $pirep->passengers);
         $this->assertNull($pirep->cargo_lbs);
         $this->assertSame(361, (int) $pirep->distance_nm);
         $this->assertSame(90, (int) $pirep->flight_time_minutes);
@@ -251,12 +233,7 @@ class AcarsApiTest extends TestCase
         $this->assertSame(15000, (int) $pirep->block_fuel);
         $this->assertSame('DCT', $pirep->route);
         $this->assertSame(now()->toDateString(), $pirep->flight_date->toDateString());
-        $this->assertNotNull($pirep->airframe_class_id);
-        $this->assertNull($pirep->schedule_fare_id);
-        $this->assertSame('Y', $pirep->fare_code);
-        $this->assertSame('Economy', $pirep->fare_name);
-        $this->assertSame('59.00', (string) $pirep->fare_price);
-        $this->assertSame('seat', $pirep->fare_unit);
+        $this->assertSame('passenger', $pirep->flight_type);
 
         $booking->refresh();
         $this->assertSame($pirep->id, (int) $booking->pirep_id);
@@ -433,7 +410,7 @@ class AcarsApiTest extends TestCase
         $other = $this->makePilot('Riley Chen', 'riley@example.test');
         $from = $this->makeAirport('KDTW');
         $to = $this->makeAirport('KDCA');
-        $airframe = $this->makeAirframe('B738', 160, 3000);
+        $airframe = $this->makeAirframe('B738');
         $schedule = $this->makeRoute($from, $to, 360);
         $booking = $this->makeBooking($pilot, $schedule, $airframe);
 
@@ -501,14 +478,103 @@ class AcarsApiTest extends TestCase
         $this->assertSame($newId, (int) $booking->fresh()->pirep_id);
     }
 
+    public function test_custom_flight_bids_can_be_prefiled_and_cancelled(): void
+    {
+        $pilot = $this->makePilot();
+        $from = $this->makeAirport('KSEA');
+        $to = $this->makeAirport('KPDX');
+        $cargoPlane = $this->makeAirframe('B77F', 9000, true);
+
+        $booking = Booking::query()->create([
+            'pilot_id' => $pilot->id,
+            'flight_number' => 'RBV777',
+            'schedule_id' => null,
+            'departure_airport_id' => $from->id,
+            'arrival_airport_id' => $to->id,
+            'distance_nm' => 180,
+            'airframe_type_id' => $cargoPlane->id,
+            'airframe_name' => $cargoPlane->full_name,
+            'flight_type' => 'cargo',
+        ]);
+
+        $this->withHeader('X-API-Key', $pilot->api_key)
+            ->getJson('/api/user/bids')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $booking->id)
+            ->assertJsonPath('data.0.reference', $booking->reference)
+            ->assertJsonPath('data.0.flight_type', 'cargo')
+            ->assertJsonPath('data.0.flight.id', $booking->id)
+            ->assertJsonPath('data.0.flight.flight_number', '777')
+            ->assertJsonPath('data.0.flight.dpt_airport_id', 'KSEA')
+            ->assertJsonPath('data.0.flight.arr_airport_id', 'KPDX')
+            ->assertJsonPath('data.0.flight.distance.nmi', 180)
+            ->assertJsonPath('data.0.flight.flight_time', 24)
+            ->assertJsonPath('data.0.flight.flight_type', 'cargo')
+            ->assertJsonPath('data.0.flight.subfleets.0.id', $cargoPlane->id);
+
+        $payload = [
+            'airline_id' => 1,
+            'aircraft_id' => $cargoPlane->id,
+            'flight_id' => (string) $booking->id,
+            'flight_number' => '777',
+            'dpt_airport_id' => 'KSEA',
+            'arr_airport_id' => 'KPDX',
+            'block_fuel' => 15000,
+            'source_name' => 'WingACARS',
+            'level' => 35000,
+            'route' => 'DCT',
+            'flight_type' => 'cargo',
+        ];
+
+        // Planned distance and flight time default to the custom booking route.
+        $pirepId = $this->withHeader('X-API-Key', $pilot->api_key)
+            ->postJson('/api/pireps/prefile', $payload)
+            ->assertCreated()
+            ->json('data.id');
+
+        $pirep = Pirep::query()->findOrFail($pirepId);
+        $this->assertNull($pirep->schedule_id);
+        $this->assertSame($booking->id, (int) $pirep->booking_id);
+        $this->assertSame($from->id, (int) $pirep->departure_airport_id);
+        $this->assertSame($to->id, (int) $pirep->arrival_airport_id);
+        $this->assertSame('RBV777', $pirep->flight_number);
+        $this->assertSame('cargo', $pirep->flight_type);
+        $this->assertSame(0, (int) $pirep->passengers);
+        $this->assertSame(0, (int) $pirep->cargo_lbs);
+        $this->assertSame(180, (int) $pirep->distance_nm);
+        $this->assertSame(24, (int) $pirep->flight_time_minutes);
+        $this->assertSame($pirepId, (int) $booking->fresh()->pirep_id);
+
+        $this->withHeader('X-API-Key', $pilot->api_key)
+            ->getJson('/api/user/bids')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        // Cancelling the PIREP puts the custom flight back in bids.
+        $this->withHeader('X-API-Key', $pilot->api_key)
+            ->deleteJson('/api/pireps/'.$pirepId.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 4);
+
+        $this->assertNull($booking->fresh()->pirep_id);
+
+        $this->withHeader('X-API-Key', $pilot->api_key)
+            ->getJson('/api/user/bids')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $booking->id)
+            ->assertJsonPath('data.0.reference', $booking->reference);
+    }
+
     public function test_cargo_bids_prefile_cargo_payload_and_validation_errors_use_json_error_shape(): void
     {
         $pilot = $this->makePilot();
         $from = $this->makeAirport('KDTW');
         $to = $this->makeAirport('KDCA');
-        $cargoPlane = $this->makeAirframe('B77F', 2, 9000, 180000);
-        $passengerPlane = $this->makeAirframe('B738', 160, 3000);
-        $cargoSchedule = $this->makeRoute($from, $to, 360, 'cargo', '500.00');
+        $cargoPlane = $this->makeAirframe('B77F', 9000, true);
+        $passengerPlane = $this->makeAirframe('B738');
+        $cargoSchedule = $this->makeRoute($from, $to, 360, 'cargo');
         $cargoBooking = $this->makeBooking($pilot, $cargoSchedule, $cargoPlane);
 
         $cargoBid = $this->withHeader('X-API-Key', $pilot->api_key)
@@ -527,9 +593,7 @@ class AcarsApiTest extends TestCase
         $cargoPirep = Pirep::query()->findOrFail($cargoPirepId);
         $this->assertSame('cargo', $cargoPirep->flight_type);
         $this->assertSame(0, (int) $cargoPirep->passengers);
-        $this->assertSame(180000, (int) $cargoPirep->cargo_lbs);
-        $this->assertSame('Cargo', $cargoPirep->fare_name);
-        $this->assertSame('2.50', (string) $cargoPirep->fare_price);
+        $this->assertSame(0, (int) $cargoPirep->cargo_lbs);
 
         // Validation error shape.
         $this->withHeader('X-API-Key', $pilot->api_key)

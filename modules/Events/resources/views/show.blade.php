@@ -44,8 +44,6 @@
 
                         @if ($event->description)
                             <div class="rb-prose">{!! nl2br(e($event->description)) !!}</div>
-                        @else
-                            <p class="rb-text-soft mb-0">The airline has not added a longer briefing for this event. Check the details on this page for the time, place and route.</p>
                         @endif
 
                         <div class="rb-detail-grid mt-4">
@@ -105,7 +103,7 @@
                                 @endforeach
                             </ul>
                         @else
-                            <p class="rb-panel-sub mt-3 mb-0">No one has signed up yet. Be the first pilot on the list.</p>
+                            <p class="rb-panel-sub mt-3 mb-0">No one signed up yet. Be the first!</p>
                         @endif
                     </div>
 
@@ -126,9 +124,9 @@
                                         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                                         <div>You&rsquo;re on the list as <strong>{{ $currentPilot->name }}</strong>.</div>
                                     </div>
-                                    <p class="rb-panel-sub mb-0">Your RSVP is linked to your pilot account. See you at {{ $event->title }}.</p>
+                                    <p class="rb-panel-sub mb-0">See you at {{ $event->title }}!</p>
                                 @else
-                                    <p class="rb-panel-sub">RSVP as <strong>{{ $currentPilot->name }}</strong>. Your name is added to the list and linked to your pilot account.</p>
+                                    <p class="rb-panel-sub">RSVP as <strong>{{ $currentPilot->name }}</strong>?</p>
 
                                     <form method="POST" action="{{ route('events.rsvp', $event) }}" novalidate>
                                         @csrf
@@ -138,14 +136,14 @@
                                     </form>
                                 @endif
                             @else
-                                <p class="rb-panel-sub">Sign in to your pilot account to add your name to the list for this event.</p>
+                                <p class="rb-panel-sub">Sign in to RSVP for this event.</p>
                                 <a class="btn rb-btn-primary w-100" href="{{ route('pilot.login') }}">
                                     <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in to RSVP
                                 </a>
                             @endif
                         @else
                             <h2 class="rb-panel-title">RSVPs are closed</h2>
-                            <p class="rb-panel-sub mb-0">This event has finished. Take a look at the upcoming events for the next chance to fly with the crew.</p>
+                            <p class="rb-panel-sub mb-0">This event has finished. Check the upcoming events for the next one.</p>
                             <a class="btn rb-btn-soft w-100 mt-2" href="{{ route('events.index') }}">Back to events</a>
                         @endif
                     </div>
