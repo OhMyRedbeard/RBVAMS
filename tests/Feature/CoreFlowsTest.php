@@ -231,14 +231,14 @@ class CoreFlowsTest extends TestCase
         $this->actingAsPilot($pilot)->get(route('book.index'))
             ->assertOk()
             ->assertSee('Create a custom flight')
-            ->assertSee('name="custom_flight_number"', false)
+            ->assertSee('The flight number is assigned automatically')
+            ->assertDontSee('name="custom_flight_number"', false)
             ->assertSee('name="custom_distance_nm"', false)
             ->assertSee('name="custom_departure"', false)
             ->assertSee('name="custom_arrival"', false);
 
         $payload = [
             'custom_airframe_type_id' => $plane->id,
-            'custom_flight_number' => 'rbv900',
             'custom_departure' => 'ksea',
             'custom_arrival' => 'kpdx',
             'custom_distance_nm' => 130,
@@ -249,11 +249,7 @@ class CoreFlowsTest extends TestCase
             ->assertRedirect(route('pilot.login'));
         $this->assertSame(0, Booking::query()->count());
 
-        // Bad flight number, same airports, missing distance and excessive distance fail.
-        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_flight_number' => 'bad number!']))
-            ->assertSessionHasErrors('custom_flight_number');
-        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_flight_number' => 'ALPHA']))
-            ->assertSessionHasErrors('custom_flight_number');
+        // Same airports, missing distance and excessive distance fail.
         $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_arrival' => 'KSEA']))
             ->assertSessionHasErrors('custom_arrival');
         $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, ['custom_distance_nm' => null]))
@@ -263,8 +259,10 @@ class CoreFlowsTest extends TestCase
         ]))->assertSessionHasErrors('custom_distance_nm');
         $this->assertSame(0, Booking::query()->count());
 
-        // A valid custom flight is saved with its own route and no schedule.
-        $response = $this->actingAsPilot($pilot)->post(route('book.custom.store'), $payload);
+        // A valid custom flight gets the next sequential number and ignores any pilot-supplied number.
+        $response = $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, [
+            'custom_flight_number' => 'rbv900',
+        ]));
         $booking = Booking::query()->firstOrFail();
 
         $response->assertRedirect(route('book.show', $booking->reference))->assertSessionHas('success');
@@ -274,12 +272,12 @@ class CoreFlowsTest extends TestCase
         $this->assertSame($from->id, (int) $booking->departure_airport_id);
         $this->assertSame($to->id, (int) $booking->arrival_airport_id);
         $this->assertSame(130, (int) $booking->distance_nm);
-        $this->assertSame('RBV900', $booking->flight_number);
+        $this->assertSame('RBV1', $booking->flight_number);
         $this->assertSame('passenger', $booking->flight_type);
         $this->assertFalse($booking->isFlown());
         $this->assertSame('KSEA', $booking->departureAirport?->icao);
         $this->assertSame('KPDX', $booking->arrivalAirport?->icao);
-        $this->assertSame('900', $booking->numericFlightNumber());
+        $this->assertSame('1', $booking->numericFlightNumber());
         $this->assertFalse($booking->isCargo());
         $this->assertSame(17, $booking->estimatedFlightTimeMinutes());
 
@@ -290,7 +288,7 @@ class CoreFlowsTest extends TestCase
             ->assertSee('KSEA')
             ->assertSee('KPDX')
             ->assertSee('130 nm')
-            ->assertSee('RBV900')
+            ->assertSee('RBV1')
             ->assertSee('Passenger');
 
         // An airport used by a custom booking cannot be deleted.
@@ -303,23 +301,23 @@ class CoreFlowsTest extends TestCase
             ->assertOk()
             ->assertSee('KSEA')
             ->assertSee('KPDX')
-            ->assertSee('RBV900');
+            ->assertSee('RBV1');
 
         $this->actingAsPilot($pilot)->get(route('pilot.dashboard'))
             ->assertOk()
-            ->assertSee('RBV900')
+            ->assertSee('RBV1')
             ->assertSee('KSEA');
 
         // The manual PIREP form preloads the custom booking.
         $this->actingAsPilot($pilot)->get(route('pireps.create', ['booking' => $booking->reference]))
             ->assertOk()
-            ->assertSee('RBV900')
+            ->assertSee('RBV1')
             ->assertSee('KSEA')
             ->assertSee('KPDX');
 
         $pirepPayload = [
             'booking_id' => $booking->id,
-            'flight_number' => 'RBV900',
+            'flight_number' => 'RBV1',
             'airframe_type_id' => $plane->id,
             'departure' => 'KSEA',
             'arrival' => 'KPDX',
@@ -345,14 +343,14 @@ class CoreFlowsTest extends TestCase
         $this->assertNull($pirep->schedule_id);
         $this->assertSame($from->id, (int) $pirep->departure_airport_id);
         $this->assertSame($to->id, (int) $pirep->arrival_airport_id);
-        $this->assertSame('RBV900', $pirep->flight_number);
+        $this->assertSame('RBV1', $pirep->flight_number);
         $this->assertSame('passenger', $pirep->flight_type);
         $this->assertSame(80, (int) $pirep->passengers);
         $this->assertSame(Pirep::STATUS_PENDING, $pirep->status);
         $this->assertSame($pirep->id, (int) $booking->fresh()->pirep_id);
         $this->assertSame(0, Schedule::query()->count());
 
-        // A cargo aircraft makes a cargo custom flight.
+        // A cargo aircraft makes a cargo custom flight with the next number.
         $this->actingAsPilot($pilot)->post(route('book.custom.store'), [
             'custom_airframe_type_id' => $cargoPlane->id,
             'custom_flight_number' => 'rbv777',
@@ -361,23 +359,30 @@ class CoreFlowsTest extends TestCase
             'custom_distance_nm' => 130,
         ])->assertSessionHas('success');
 
-        $cargoBooking = Booking::query()->where('flight_number', 'RBV777')->firstOrFail();
+        $cargoBooking = Booking::query()->where('flight_number', 'RBV2')->firstOrFail();
         $this->assertNull($cargoBooking->schedule_id);
         $this->assertSame('cargo', $cargoBooking->flight_type);
         $this->assertTrue($cargoBooking->isCargo());
+
+        // The sequence continues with the next number and ignores the supplied number.
+        $this->actingAsPilot($pilot)->post(route('book.custom.store'), array_merge($payload, [
+            'custom_flight_number' => 'ZZZ999',
+        ]))->assertSessionHas('success');
+        $this->assertDatabaseHas('bookings', ['flight_number' => 'RBV3', 'schedule_id' => null]);
 
         // Admin pages show custom routes and bookings.
         $this->actingAs($admin)->get(route('admin.bookings.index'))
             ->assertOk()
             ->assertSee('KSEA')
             ->assertSee('KPDX')
-            ->assertSee('RBV900')
-            ->assertSee('RBV777')
+            ->assertSee('RBV1')
+            ->assertSee('RBV2')
+            ->assertSee('RBV3')
             ->assertSee('Cargo');
 
         $this->actingAs($admin)->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('RBV900')
+            ->assertSee('RBV1')
             ->assertSee('KSEA');
 
         // Approval adds the custom route to the schedules.

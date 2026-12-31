@@ -233,7 +233,7 @@
                 <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                     <div>
                         <h2 class="rb-panel-title">Create a custom flight</h2>
-                        <p class="rb-panel-sub mb-0">Fly your own route. It becomes a bid in WingACARS right away.</p>
+                        <p class="rb-panel-sub mb-0">Fly your own route. The flight number is assigned automatically, and it becomes a bid in WingACARS right away.</p>
                     </div>
                     <span class="rb-chip rb-chip-gold"><i class="bi bi-pencil-square" aria-hidden="true"></i> Custom route</span>
                 </div>
@@ -241,7 +241,7 @@
                 <form method="POST" action="{{ route('book.custom.store') }}" novalidate>
                     @csrf
                     <div class="row g-3">
-                        <div class="col-lg-4">
+                        <div class="col-md-6">
                             <label class="rb-label" for="custom_airframe_type_id">
                                 <i class="bi bi-airplane-engines" aria-hidden="true"></i> Airframe type
                             </label>
@@ -258,17 +258,7 @@
                             @enderror
                         </div>
 
-                        <div class="col-md-6 col-lg-4">
-                            <label class="rb-label" for="custom_flight_number">
-                                <i class="bi bi-upc-scan" aria-hidden="true"></i> Flight number
-                            </label>
-                            <input type="text" name="custom_flight_number" id="custom_flight_number" value="{{ old('custom_flight_number') }}" maxlength="16" placeholder="RBV900" class="form-control text-uppercase @error('custom_flight_number') is-invalid @enderror" autocomplete="off">
-                            @error('custom_flight_number')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="col-md-6 col-lg-4">
+                        <div class="col-md-6">
                             <label class="rb-label" for="custom_distance_nm">
                                 <i class="bi bi-signpost-split" aria-hidden="true"></i> Distance
                             </label>
@@ -321,7 +311,7 @@
                             @if ($airframes->isEmpty())
                                 Add an aircraft in Fleet before creating a custom flight.
                             @else
-                                Enter the route distance in nautical miles.
+                                Enter the route distance in nautical miles. The flight number is assigned automatically.
                             @endif
                         </span>
                         <button type="submit" class="btn rb-btn-primary btn-lg" @disabled($airframes->isEmpty())>

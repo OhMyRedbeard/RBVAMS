@@ -8,12 +8,12 @@ Built with PHP 8.3+, Laravel 13, MySQL/MariaDB and Bootstrap 5.3. RBVAMS is an o
 
 - **Public crew center** at `/` — live schedules, featured tours and the latest airline activity. No account is needed to browse.
 - **Registration and pilot accounts** at `/register` and `/pilot` — pilots create their own account with name, email and password; it is active straight away and signs them in. Administrators can also add accounts under **Pilots**. Pilots and administrators sign in at `/pilot/login` with the same email and password they use everywhere else. The pilot center shows their record, bookings and WingACARS connection, lets them copy or regenerate their API key, and includes a profile page for name, email and password changes.
-- **Book a flight** at `/book` — sign in, choose an airframe, departure and arrival to book a scheduled flight, or create a custom flight with your own flight number, route and distance. Bookings are checked against the route, the aircraft's range and the flight type. Every open booking becomes a bid in WingACARS until a PIREP is filed. When an administrator has saved a SimBrief API key, the booking confirmation offers a **Generate SimBrief flight plan** button; the resulting briefing link is saved with the booking.
+- **Book a flight** at `/book` — sign in, choose an airframe, departure and arrival to book a scheduled flight, or create a custom flight with your own route and distance. Custom flights are numbered in sequence from the airline code: the first is `<ICAO>1`, the second is `<ICAO>2`, and so on. Bookings are checked against the route, the aircraft's range and the flight type. Every open booking becomes a bid in WingACARS until a PIREP is filed. When an administrator has saved a SimBrief API key, the booking confirmation offers a **Generate SimBrief flight plan** button; the resulting briefing link is saved with the booking.
 - **File a PIREP** at `/pireps/new` — sign in and report the flight you flew, optionally linked to one of your open bookings. Enter flight time, distance, cruise altitude, remarks and either passengers carried or cargo weight in the airframe's weight unit (kg or lb) depending on the flight type. Passenger count and cargo carried stay with the report. Reports wait for admin review; a linked booking is marked as flown.
 - **Download livery links** at `/downloads` — every aircraft type links to its livery files.
 - **Pilot roster and record** at `/pilots` — the active pilot accounts ranked by approved flights and hours. Signed-in pilots see their own full record, awards and tour progress on the same page. There is no email lookup: pilot identity comes from the signed-in account.
 - **WingACARS** — pilots connect with the site URL and the personal API key from their pilot center. Open bookings appear as bids. WingACARS prefiles the flight, sends phase updates and position batches, files the PIREP and can cancel a flight; these actions update the pilot's PIREP and mark a linked booking as flown. The API implements the stock pilot endpoints WingACARS expects.
-- **Pilot modules** — enabled modules add pages such as Events (RSVP to fly-ins with your pilot account), Tours (ordered legs with automatic progress from your approved PIREPs), Destination of the Month (one destination each month; land there during the month, and complete every destination in a calendar year to earn that year's award) and Awards (earned from flights, hours or distance).
+- **Pilot modules** — enabled modules add pages such as Events (RSVP to fly-ins with your pilot account, with an optional route and aircraft), Tours (ordered legs with automatic progress from your approved PIREPs), Destination of the Month (one destination each month; land there during the month, and complete every destination in a calendar year to earn that year's award) and Awards (earned from flights, hours or distance).
 
 ## Admin experience
 
@@ -44,7 +44,7 @@ Modules live in `modules/`. Four pilot modules ship built in and can be switched
 | Module | Slug | What it does |
 | --- | --- | --- |
 | Tours | `tours` | Multi-leg tours. Signed-in pilots track progress from their approved PIREPs; approved flights mark legs as flown. |
-| Events | `events` | Fly-ins and group flights with RSVP for signed-in pilots, plus a booking/PIREP shortcut. |
+| Events | `events` | Fly-ins and group flights with RSVP for signed-in pilots, an optional route and aircraft, plus a booking/PIREP shortcut. |
 | Destinations | `destinations` | Destination of the Month. Administrators choose one airport for each calendar month. Signed-in pilots complete a month by landing there with an approved PIREP dated inside that month, and completing every destination published for a calendar year earns that year's Destination of the Month award. |
 | Awards | `awards` | Automatic awards for approved flights, hours or distance, with progress toward each award for the signed-in pilot. |
 
@@ -75,7 +75,7 @@ See [themes/README.md](themes/README.md) for template and CSS details.
 
 ### Without terminal access
 
-Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v0.5.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
+Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v0.6.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
 
 1. Upload and extract the archive on your server, then point your site's document root at the `public/` folder (for example, set the domain or subdomain document root to `/path/to/rbvams/public`). If your host does not let you change the document root, create a subdomain for RBVAMS and point it at `public/`, or ask your hosting support. The included `public/.htaccess` handles clean URLs on Apache and LiteSpeed. On Nginx, set the site root to `public/` and send requests to `index.php`.
 2. Create an empty MySQL database and database user in your hosting control panel (for example with phpMyAdmin). Add the user to the database, then note the exact database name, username, password, host and port shown there. Shared hosts often add an account prefix to database names and usernames. The installer does not create the database; it creates its tables inside the database you made.
@@ -129,11 +129,11 @@ Replace the files with the new release archive, keeping your `.env` file and `st
 php artisan migrate --force
 ```
 
-The v1.3.0 migrations add a per-airframe `weight_unit`, move the old airline weight unit to existing airframes, drop per-class capacities, and remove the `finance_entries` table, the old currency and airline weight-unit settings, and all finance pages and routes. The v1.3.1 release has no new migrations: it removes fleet price and capacity inputs, fills standard class prices automatically on new airframes, and fixes cargo capacity for cargo and freighter variants. The v0.5.0 migrations add direct route fields for custom flight bookings, remove class prices and schedule fares, then replace capacity snapshots with SimBrief variant IDs. They keep `bookings.flight_type`, drop the fare and class columns from bookings and PIREPs, drop `schedules.base_fare`, drop the `airframe_classes` and `schedule_fares` tables, add `airframe_types.simbrief_airframe_id`, and drop `passenger_capacity`, `cargo_capacity_lbs`, `capacity` and `capacity_unit`. Existing PIREPs and bookings keep their aircraft name, passenger count or cargo carried, and flight type. After upgrading, open **Fleet** and use **Fetch from SimBrief** on each airframe to save its variant ID and confirm its weight unit, range and cruise speed. Earlier migrations unify administrator and pilot accounts (v1.2.0), add Destination of the Month (v1.1.0) and add the airframe classes schema. A fresh install with the browser installer runs all migrations automatically.
+The v1.3.0 migrations add a per-airframe `weight_unit`, move the old airline weight unit to existing airframes, drop per-class capacities, and remove the `finance_entries` table, the old currency and airline weight-unit settings, and all finance pages and routes. The v1.3.1 release has no new migrations: it removes fleet price and capacity inputs, fills standard class prices automatically on new airframes, and fixes cargo capacity for cargo and freighter variants. The v0.5.0 migrations add direct route fields for custom flight bookings, remove class prices and schedule fares, then replace capacity snapshots with SimBrief variant IDs. They keep `bookings.flight_type`, drop the fare and class columns from bookings and PIREPs, drop `schedules.base_fare`, drop the `airframe_classes` and `schedule_fares` tables, add `airframe_types.simbrief_airframe_id`, and drop `passenger_capacity`, `cargo_capacity_lbs`, `capacity` and `capacity_unit`. Existing PIREPs and bookings keep their aircraft name, passenger count or cargo carried, and flight type. After upgrading, open **Fleet** and use **Fetch from SimBrief** on each airframe to save its variant ID and confirm its weight unit, range and cruise speed. The v0.6.0 migration adds an optional `airframe_type_id` to events so an event can name one aircraft; leave it blank to allow any suitable aircraft. Custom flights now get sequential flight numbers from the airline code (`<ICAO>1`, `<ICAO>2`, and so on). Earlier migrations unify administrator and pilot accounts (v1.2.0), add Destination of the Month (v1.1.0) and add the airframe classes schema. A fresh install with the browser installer runs all migrations automatically.
 
 ## Releases
 
-Versioned release archives are on the [Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) page. Versions start at v0.1; features and breaking changes advance the minor number, and fixes advance the patch number. v0.5.0 is the release after v1.3.1. Each release includes:
+Versioned release archives are on the [Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) page. Versions start at v0.1; features and breaking changes advance the minor number, and fixes advance the patch number. v0.6.0 is the release after v0.5.0. v0.5.0 is the release after v1.3.1. Each release includes:
 
 - `rbvams-vX.Y.Z.zip` — the complete installable archive, with `vendor/` and `public/build` inside. Use the same installation steps as above.
 - `rbvams-vX.Y.Z.zip.sha256` — the SHA-256 checksum for the zip.
@@ -145,11 +145,11 @@ The archive contains a `VERSION` file with the release tag.
 Maintainers publish a release by pushing a version tag:
 
 ```bash
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.6.0
+git push origin v0.6.0
 ```
 
-The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v0.5.0.zip` and its checksum, and creates a GitHub Release with both files attached.
+The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v0.6.0.zip` and its checksum, and creates a GitHub Release with both files attached.
 
 To build an archive on your machine, run:
 
@@ -157,7 +157,7 @@ To build an archive on your machine, run:
 composer install --no-dev --optimize-autoloader
 npm ci
 npm run build
-./scripts/build-release.sh v0.5.0
+./scripts/build-release.sh v0.6.0
 ```
 
 The zip and checksum are written to `dist/`. Build local releases from a clean, tagged commit. Run `composer install` again when you want the test and development packages back.

@@ -79,7 +79,7 @@
                         </div>
 
                         <div class="adm-fieldset">
-                            <h3 class="adm-fieldset-title"><i class="bi bi-signpost-2" aria-hidden="true"></i> Route <span class="fw-normal text-muted">(optional)</span></h3>
+                            <h3 class="adm-fieldset-title"><i class="bi bi-signpost-2" aria-hidden="true"></i> Route and aircraft <span class="fw-normal text-muted">(optional)</span></h3>
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label" for="departure_airport_id">Departure airport</label>
@@ -100,6 +100,17 @@
                                         @endforeach
                                     </select>
                                     @error('arrival_airport_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="airframe_type_id">Aircraft <span class="fw-normal text-muted">(optional)</span></label>
+                                    <select name="airframe_type_id" id="airframe_type_id" class="form-select @error('airframe_type_id') is-invalid @enderror">
+                                        <option value="">Any aircraft from the fleet</option>
+                                        @foreach ($airframes as $airframe)
+                                            <option value="{{ $airframe->id }}" @selected((string) old('airframe_type_id', $event->airframe_type_id) === (string) $airframe->id)>{{ $airframe->full_name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('airframe_type_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    <div class="form-text">Leave blank to allow any suitable aircraft. When set, pilots see this aircraft on the event and it is preselected when they book the route.</div>
                                 </div>
                             </div>
                         </div>
@@ -158,7 +169,7 @@
                 <div class="adm-card-body">
                     <div class="adm-decision-box">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Published events appear under <strong>Events</strong> in the public navigation bar. Signed-in pilots can RSVP with their pilot account. Drafts stay private.
+                        Published events appear under <strong>Events</strong> in the public navigation bar. Signed-in pilots can RSVP with their pilot account. Drafts stay private. An optional aircraft appears on the event page and is preselected for bookings.
                     </div>
                     @if ($event->exists && $event->is_published)
                         <a class="btn adm-btn-outline w-100 mt-3" href="{{ route('events.show', $event) }}" target="_blank" rel="noopener">

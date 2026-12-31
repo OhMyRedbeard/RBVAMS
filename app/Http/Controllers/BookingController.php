@@ -12,6 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator as ValidationValidator;
@@ -45,14 +46,12 @@ class BookingController extends Controller
     public function storeCustom(Request $request): RedirectResponse
     {
         $request->merge([
-            'custom_flight_number' => Str::upper(trim((string) $request->input('custom_flight_number'))),
             'custom_departure' => Str::upper(trim((string) $request->input('custom_departure'))),
             'custom_arrival' => Str::upper(trim((string) $request->input('custom_arrival'))),
         ]);
 
         $fields = [
             'custom_airframe_type_id',
-            'custom_flight_number',
             'custom_departure',
             'custom_arrival',
             'custom_distance_nm',
@@ -67,7 +66,6 @@ class BookingController extends Controller
             $request->only($fields),
             [
                 'custom_airframe_type_id' => ['required', 'integer', 'exists:airframe_types,id'],
-                'custom_flight_number' => ['required', 'string', 'max:16', 'regex:/^[A-Z0-9-]*\d$/'],
                 'custom_departure' => ['required', 'string', 'size:4', 'exists:airports,icao'],
                 'custom_arrival' => ['required', 'string', 'size:4', 'exists:airports,icao', 'different:custom_departure'],
                 'custom_distance_nm' => ['required', 'integer', 'min:1', 'max:20000'],
@@ -75,8 +73,6 @@ class BookingController extends Controller
             [
                 'custom_airframe_type_id.required' => 'Select an aircraft from the fleet.',
                 'custom_airframe_type_id.exists' => 'That aircraft is not in the fleet.',
-                'custom_flight_number.required' => 'Enter a flight number.',
-                'custom_flight_number.regex' => 'Use letters, numbers and hyphens, and end the flight number with numbers (for example RBV900).',
                 'custom_departure.required' => 'Select a departure airport.',
                 'custom_departure.exists' => 'That departure airport is not in the airport list.',
                 'custom_arrival.required' => 'Select an arrival airport.',
@@ -88,7 +84,6 @@ class BookingController extends Controller
             ],
             [
                 'custom_airframe_type_id' => 'aircraft',
-                'custom_flight_number' => 'flight number',
                 'custom_departure' => 'departure airport',
                 'custom_arrival' => 'arrival airport',
                 'custom_distance_nm' => 'distance',
@@ -112,17 +107,19 @@ class BookingController extends Controller
         /** @var Pilot $pilot */
         $pilot = Auth::guard('pilot')->user();
 
-        $booking = Booking::query()->create([
-            'pilot_id' => $pilot->id,
-            'flight_number' => $data['custom_flight_number'],
-            'schedule_id' => null,
-            'departure_airport_id' => $departure->id,
-            'arrival_airport_id' => $arrival->id,
-            'distance_nm' => $distance,
-            'airframe_type_id' => $airframe->id,
-            'airframe_name' => $airframe->full_name,
-            'flight_type' => $airframe->type,
-        ]);
+        /** @var Booking $booking */
+        $booking = DB::transaction(function () use ($pilot, $airframe, $departure, $arrival, $distance): Booking {
+            return Booking::query()->create([
+                'pilot_id' => $pilot->id,
+                'schedule_id' => null,
+                'departure_airport_id' => $departure->id,
+                'arrival_airport_id' => $arrival->id,
+                'distance_nm' => $distance,
+                'airframe_type_id' => $airframe->id,
+                'airframe_name' => $airframe->full_name,
+                'flight_type' => $airframe->type,
+            ]);
+        });
 
         return redirect()
             ->route('book.show', $booking->reference)

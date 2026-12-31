@@ -67,6 +67,9 @@
                                         @if ($event->hasRoute())
                                             <span class="adm-route">{{ $event->departureAirport?->icao }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ $event->arrivalAirport?->icao }}</span>
                                         @endif
+                                        @if ($event->airframeType)
+                                            <div class="adm-cell-sub"><i class="bi bi-airplane-engines" aria-hidden="true"></i> {{ $event->airframeType->full_name }}</div>
+                                        @endif
                                         <div class="adm-cell-sub">{{ $event->location ?: ($event->hasRoute() ? 'Route event' : 'No location set') }}</div>
                                     </td>
                                     <td class="text-nowrap">{{ $event->rsvps_count }} {{ \Illuminate\Support\Str::plural('pilot', $event->rsvps_count) }}</td>

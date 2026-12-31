@@ -223,7 +223,7 @@ Then run `composer dump-autoload` and enable **My Module** in **Admin → Module
 Read the built-in modules for complete working examples:
 
 - `modules/Tours/` — ordered legs, `TourProgress` service that matches approved PIREPs to legs, admin CRUD with a leg repeater.
-- `modules/Events/` — upcoming/past events, RSVP linked to the signed-in pilot account, draft visibility.
+- `modules/Events/` — upcoming/past events with an optional route and aircraft, RSVP linked to the signed-in pilot account, draft visibility.
 - `modules/Awards/` — criteria-based awards (flights, hours, distance) calculated from `PilotService` records.
 - `modules/Destinations/` — Destination of the Month: admin CRUD for one destination per calendar month, a `DestinationProgress` service that matches approved landings inside each month, and annual awards for completing every destination in a calendar year.
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Airport;
 use App\Models\Pilot;
+use App\Models\Schedule;
 use App\Modules\ModuleManager;
 use App\Services\PilotService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -239,6 +240,7 @@ class PilotModulesTest extends TestCase
         [$dtw, $dca] = $this->seedPilots();
         $admin = $this->admin();
         $alex = $this->pilot('Alex Rivera', 'alex@example.test');
+        $plane = $this->airframe('B738');
         $start = now()->addDays(3)->setTime(19, 0);
         $end = (clone $start)->addHours(3);
 
@@ -250,10 +252,18 @@ class PilotModulesTest extends TestCase
             'description' => "Join the crew for an evening hop.\nBring your best landing.",
             'departure_airport_id' => $dtw->id,
             'arrival_airport_id' => $dca->id,
+            'airframe_type_id' => $plane->id,
             'starts_at' => $start->format('Y-m-d\TH:i'),
             'ends_at' => $end->format('Y-m-d\TH:i'),
             'is_published' => '1',
         ];
+
+        // The event form offers an optional aircraft from the fleet.
+        $this->actingAs($admin)->get(route('admin.events.create'))
+            ->assertOk()
+            ->assertSee('name="airframe_type_id"', false)
+            ->assertSee('Any aircraft from the fleet')
+            ->assertSee($plane->full_name);
 
         $this->actingAs($admin)
             ->post(route('admin.events.store'), $payload)
@@ -264,10 +274,21 @@ class PilotModulesTest extends TestCase
         $this->assertTrue($event->is_published);
         $this->assertSame($dtw->id, $event->departure_airport_id);
         $this->assertTrue($event->isUpcoming());
+        $this->assertSame($plane->id, (int) $event->airframe_type_id);
+        $this->assertSame($plane->id, (int) $event->airframeType?->id);
 
-        // A second event with the same title gets a unique slug.
-        $this->actingAs($admin)->post(route('admin.events.store'), $payload)->assertSessionHas('success');
-        $this->assertDatabaseHas('events', ['slug' => 'winter-lights-fly-in-2']);
+        // A second event with the same title gets a unique slug, and the aircraft stays optional.
+        $this->actingAs($admin)->post(route('admin.events.store'), array_merge($payload, [
+            'airframe_type_id' => null,
+        ]))->assertSessionHas('success');
+        $this->assertDatabaseHas('events', ['slug' => 'winter-lights-fly-in-2', 'airframe_type_id' => null]);
+
+        // A schedule makes the event page offer the booking shortcut with the event aircraft.
+        Schedule::query()->create([
+            'departure_airport_id' => $dtw->id,
+            'arrival_airport_id' => $dca->id,
+            'distance_nm' => 360,
+        ]);
 
         $this->logout();
 
@@ -276,10 +297,19 @@ class PilotModulesTest extends TestCase
         $public->assertSee('Winter Lights Fly-In');
         $public->assertSee('KDTW');
         $public->assertSee('KDCA');
+        $public->assertSee($plane->full_name);
 
         $guestShow = $this->get('/events/winter-lights-fly-in');
         $guestShow->assertOk();
         $guestShow->assertSee('Winter Lights Fly-In');
+        $guestShow->assertSee('Aircraft');
+        $guestShow->assertSee($plane->full_name);
+        $guestShow->assertSee('Book this route');
+        $guestShow->assertSee(route('book.index', [
+            'airframe_type_id' => $plane->id,
+            'departure' => 'KDTW',
+            'arrival' => 'KDCA',
+        ]));
         $guestShow->assertSee('File a PIREP for this route');
         $guestShow->assertSee('Sign in to RSVP');
         $guestShow->assertSee(route('pilot.login'), false);
@@ -348,7 +378,7 @@ class PilotModulesTest extends TestCase
             ->assertSessionHasErrors('rsvp');
         $this->assertSame(0, EventRsvp::query()->where('event_id', $past->id)->count());
 
-        // Validation: end before start and identical airports.
+        // Validation: end before start, identical airports and unknown aircraft.
         $beforeCount = Event::query()->count();
         $this->actingAs($admin)
             ->from(route('admin.events.create'))
@@ -356,22 +386,32 @@ class PilotModulesTest extends TestCase
                 'title' => 'Bad Event',
                 'ends_at' => (clone $start)->subHour()->format('Y-m-d\TH:i'),
                 'arrival_airport_id' => $dtw->id,
+                'airframe_type_id' => 999999,
             ]))
             ->assertRedirect(route('admin.events.create'))
-            ->assertSessionHasErrors(['ends_at', 'arrival_airport_id']);
+            ->assertSessionHasErrors(['ends_at', 'arrival_airport_id', 'airframe_type_id']);
         $this->assertSame($beforeCount, Event::query()->count());
 
         // Admin edit, update and delete.
-        $this->actingAs($admin)->get(route('admin.events.edit', $event))->assertOk()->assertSee('Alex Rivera');
+        $this->actingAs($admin)->get(route('admin.events.edit', $event))
+            ->assertOk()
+            ->assertSee('Alex Rivera')
+            ->assertSee($plane->full_name);
         $this->actingAs($admin)
             ->put(route('admin.events.update', $event), array_merge($payload, [
                 'title' => 'Winter Lights Fly-In Updated',
                 'slug' => 'winter-lights-fly-in',
                 'is_published' => '0',
+                'airframe_type_id' => '',
             ]))
             ->assertRedirect(route('admin.events.index'))
             ->assertSessionHas('success');
-        $this->assertDatabaseHas('events', ['id' => $event->id, 'title' => 'Winter Lights Fly-In Updated', 'is_published' => false]);
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'title' => 'Winter Lights Fly-In Updated',
+            'is_published' => false,
+            'airframe_type_id' => null,
+        ]);
         $this->get('/events/winter-lights-fly-in')->assertNotFound();
 
         $this->actingAs($admin)->delete(route('admin.events.destroy', $draft))->assertSessionHas('success');

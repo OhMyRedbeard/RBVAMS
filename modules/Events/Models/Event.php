@@ -2,6 +2,7 @@
 
 namespace Modules\Events\Models;
 
+use App\Models\AirframeType;
 use App\Models\Airport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ class Event extends Model
         'location',
         'departure_airport_id',
         'arrival_airport_id',
+        'airframe_type_id',
         'starts_at',
         'ends_at',
         'is_published',
@@ -45,6 +47,11 @@ class Event extends Model
     public function arrivalAirport(): BelongsTo
     {
         return $this->belongsTo(Airport::class, 'arrival_airport_id');
+    }
+
+    public function airframeType(): BelongsTo
+    {
+        return $this->belongsTo(AirframeType::class);
     }
 
     public function rsvps(): HasMany

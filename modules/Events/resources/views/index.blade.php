@@ -45,6 +45,9 @@
                                             @if ($event->hasRoute())
                                                 <span class="rb-chip rb-chip-accent"><i class="bi bi-signpost-2-fill" aria-hidden="true"></i> {{ $event->departureAirport?->icao }} &rarr; {{ $event->arrivalAirport?->icao }}</span>
                                             @endif
+                                            @if ($event->airframeType)
+                                                <span class="rb-chip"><i class="bi bi-airplane-engines" aria-hidden="true"></i> {{ $event->airframeType->full_name }}</span>
+                                            @endif
                                             @if ($event->location)
                                                 <span class="rb-chip"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> {{ $event->location }}</span>
                                             @endif
@@ -92,6 +95,9 @@
                                             <span class="rb-chip">Finished</span>
                                             @if ($event->hasRoute())
                                                 <span class="rb-chip"><i class="bi bi-signpost-2" aria-hidden="true"></i> {{ $event->departureAirport?->icao }} &rarr; {{ $event->arrivalAirport?->icao }}</span>
+                                            @endif
+                                            @if ($event->airframeType)
+                                                <span class="rb-chip"><i class="bi bi-airplane-engines" aria-hidden="true"></i> {{ $event->airframeType->full_name }}</span>
                                             @endif
                                         </div>
                                         <h3 class="rb-event-title"><a href="{{ route('events.show', $event) }}">{{ $event->title }}</a></h3>

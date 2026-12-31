@@ -69,16 +69,29 @@
                                     <strong>{{ $event->departureAirport?->name }} ({{ $event->departureAirport?->icao }}) to {{ $event->arrivalAirport?->name }} ({{ $event->arrivalAirport?->icao }})</strong>
                                 </div>
                             @endif
+                            @if ($event->airframeType)
+                                <div class="rb-detail-item">
+                                    <span>Aircraft</span>
+                                    <strong>{{ $event->airframeType->full_name }}</strong>
+                                </div>
+                            @endif
                         </div>
 
                         @if ($event->hasRoute())
+                            @php
+                                $eventFlightQuery = array_filter([
+                                    'airframe_type_id' => $event->airframe_type_id,
+                                    'departure' => $event->departureAirport?->icao,
+                                    'arrival' => $event->arrivalAirport?->icao,
+                                ], fn ($value) => $value !== null && $value !== '');
+                            @endphp
                             <div class="rb-event-route-actions mt-4">
                                 @if ($hasSchedule)
-                                    <a class="btn rb-btn-primary" href="{{ route('book.index', ['departure' => $event->departureAirport?->icao, 'arrival' => $event->arrivalAirport?->icao]) }}">
+                                    <a class="btn rb-btn-primary" href="{{ route('book.index', $eventFlightQuery) }}">
                                         <i class="bi bi-ticket-perforated" aria-hidden="true"></i> Book this route
                                     </a>
                                 @endif
-                                <a class="btn rb-btn-soft" href="{{ route('pireps.create', ['departure' => $event->departureAirport?->icao, 'arrival' => $event->arrivalAirport?->icao]) }}">
+                                <a class="btn rb-btn-soft" href="{{ route('pireps.create', $eventFlightQuery) }}">
                                     <i class="bi bi-journal-plus" aria-hidden="true"></i> File a PIREP for this route
                                 </a>
                             </div>

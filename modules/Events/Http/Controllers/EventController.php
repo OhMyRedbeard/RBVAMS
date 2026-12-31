@@ -17,7 +17,7 @@ class EventController extends Controller
         $events = Event::query()
             ->published()
             ->withCount('rsvps')
-            ->with(['departureAirport', 'arrivalAirport'])
+            ->with(['departureAirport', 'arrivalAirport', 'airframeType'])
             ->orderBy('starts_at')
             ->get();
 
@@ -33,7 +33,7 @@ class EventController extends Controller
     {
         abort_unless($event->is_published, 404);
 
-        $event->load(['departureAirport', 'arrivalAirport'])->loadCount('rsvps');
+        $event->load(['departureAirport', 'arrivalAirport', 'airframeType'])->loadCount('rsvps');
 
         $hasSchedule = false;
 

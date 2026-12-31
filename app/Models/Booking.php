@@ -52,6 +52,10 @@ class Booking extends Model
                 $booking->reference = $reference;
             }
 
+            if (empty($booking->flight_number) && $booking->schedule_id === null) {
+                $booking->flight_number = static::nextCustomFlightNumber();
+            }
+
             if (empty($booking->airframe_name) && $booking->airframe_type_id !== null) {
                 $booking->airframe_name = AirframeType::query()->find($booking->airframe_type_id)?->full_name ?? 'Unknown aircraft';
             }
@@ -106,6 +110,48 @@ class Booking extends Model
     public function isFlown(): bool
     {
         return $this->pirep_id !== null;
+    }
+
+    /**
+     * Next number for a custom flight: the airline ICAO code plus the next
+     * custom-flight position (for example RBV1, RBV2), skipping any number
+     * already used by a booking or a scheduled route.
+     */
+    public static function nextCustomFlightNumber(): string
+    {
+        $code = strtoupper(trim((string) setting('airline.icao', 'RBV')));
+        $code = $code !== '' ? $code : 'RBV';
+
+        $customCount = 0;
+        $used = [];
+
+        $bookings = static::query()
+            ->lockForUpdate()
+            ->get(['schedule_id', 'flight_number']);
+
+        foreach ($bookings as $booking) {
+            $number = (string) $booking->flight_number;
+
+            if ($number !== '') {
+                $used[$number] = true;
+            }
+
+            if ($booking->schedule_id === null) {
+                $customCount++;
+            }
+        }
+
+        foreach (Schedule::query()->pluck('id') as $scheduleId) {
+            $used[$code.(100 + (int) $scheduleId)] = true;
+        }
+
+        $next = $customCount + 1;
+
+        while (isset($used[$code.$next])) {
+            $next++;
+        }
+
+        return $code.$next;
     }
 
     public function numericFlightNumber(): string
