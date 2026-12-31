@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FleetController;
 use App\Http\Controllers\Admin\LiveryController;
+use App\Http\Controllers\Admin\MaintenanceController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PilotController as AdminPilotController;
 use App\Http\Controllers\Admin\PirepController as AdminPirepController;
@@ -155,6 +156,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+
+        // Maintenance actions: run database updates and clear caches without a terminal.
+        Route::post('maintenance/migrate', [MaintenanceController::class, 'migrate'])->name('maintenance.migrate');
+        Route::post('maintenance/clear-caches', [MaintenanceController::class, 'clearCaches'])->name('maintenance.clear-caches');
 
         Route::resource('admins', AdminUserController::class)
             ->except(['show'])

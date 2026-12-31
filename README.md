@@ -29,7 +29,7 @@ Sign in at `/admin` with the administrator account created by the installer. An 
 - **Livery downloads** — links to livery files for each aircraft type.
 - **Appearance** — edit the base theme without touching code. See [themes/README.md](themes/README.md).
 - **Modules** — turn the built-in pilot modules on or off, and enable or disable custom modules. See [modules/README.md](modules/README.md).
-- **Settings and administrators** — airline name, ICAO, contact email and the optional SimBrief API key under **Settings**. Weight units are not set in Settings: each airframe records its own unit from SimBrief. Under **Administrators**, add another administrator account or remove admin access from someone; removing admin access keeps their pilot account and sign-in. You cannot remove your own admin access.
+- **Settings and administrators** — airline name, ICAO, contact email and the optional SimBrief API key under **Settings**. The **Maintenance** card on the same page can run database migrations and clear caches without a terminal. Weight units are not set in Settings: each airframe records its own unit from SimBrief. Under **Administrators**, add another administrator account or remove admin access from someone; removing admin access keeps their pilot account and sign-in. You cannot remove your own admin access.
 
 ## SimBrief integration
 
@@ -75,7 +75,7 @@ See [themes/README.md](themes/README.md) for template and CSS details.
 
 ### Without terminal access
 
-Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v0.6.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
+Download the latest release archive from [GitHub Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) (for example `rbvams-v0.7.0.zip`). It already includes PHP dependencies (`vendor/`) and compiled CSS/JS (`public/build`), so you do not need Composer, npm, Artisan or a terminal.
 
 1. Upload and extract the archive on your server, then point your site's document root at the `public/` folder (for example, set the domain or subdomain document root to `/path/to/rbvams/public`). If your host does not let you change the document root, create a subdomain for RBVAMS and point it at `public/`, or ask your hosting support. The included `public/.htaccess` handles clean URLs on Apache and LiteSpeed. On Nginx, set the site root to `public/` and send requests to `index.php`.
 2. Create an empty MySQL database and database user in your hosting control panel (for example with phpMyAdmin). Add the user to the database, then note the exact database name, username, password, host and port shown there. Shared hosts often add an account prefix to database names and usernames. The installer does not create the database; it creates its tables inside the database you made.
@@ -129,11 +129,13 @@ Replace the files with the new release archive, keeping your `.env` file and `st
 php artisan migrate --force
 ```
 
-The v1.3.0 migrations add a per-airframe `weight_unit`, move the old airline weight unit to existing airframes, drop per-class capacities, and remove the `finance_entries` table, the old currency and airline weight-unit settings, and all finance pages and routes. The v1.3.1 release has no new migrations: it removes fleet price and capacity inputs, fills standard class prices automatically on new airframes, and fixes cargo capacity for cargo and freighter variants. The v0.5.0 migrations add direct route fields for custom flight bookings, remove class prices and schedule fares, then replace capacity snapshots with SimBrief variant IDs. They keep `bookings.flight_type`, drop the fare and class columns from bookings and PIREPs, drop `schedules.base_fare`, drop the `airframe_classes` and `schedule_fares` tables, add `airframe_types.simbrief_airframe_id`, and drop `passenger_capacity`, `cargo_capacity_lbs`, `capacity` and `capacity_unit`. Existing PIREPs and bookings keep their aircraft name, passenger count or cargo carried, and flight type. After upgrading, open **Fleet** and use **Fetch from SimBrief** on each airframe to save its variant ID and confirm its weight unit, range and cruise speed. The v0.6.0 migration adds an optional `airframe_type_id` to events so an event can name one aircraft; leave it blank to allow any suitable aircraft. Custom flights now get sequential flight numbers from the airline code (`<ICAO>1`, `<ICAO>2`, and so on). Earlier migrations unify administrator and pilot accounts (v1.2.0), add Destination of the Month (v1.1.0) and add the airframe classes schema. A fresh install with the browser installer runs all migrations automatically.
+If you do not have terminal access, sign in at `/admin`, open **Settings**, and use **Run database migrations** under **Maintenance**. Use **Clear caches** if the site still shows old styles or pages after an update. Back up your database before you run migrations.
+
+The v1.3.0 migrations add a per-airframe `weight_unit`, move the old airline weight unit to existing airframes, drop per-class capacities, and remove the `finance_entries` table, the old currency and airline weight-unit settings, and all finance pages and routes. The v1.3.1 release has no new migrations: it removes fleet price and capacity inputs, fills standard class prices automatically on new airframes, and fixes cargo capacity for cargo and freighter variants. The v0.5.0 migrations add direct route fields for custom flight bookings, remove class prices and schedule fares, then replace capacity snapshots with SimBrief variant IDs. They keep `bookings.flight_type`, drop the fare and class columns from bookings and PIREPs, drop `schedules.base_fare`, drop the `airframe_classes` and `schedule_fares` tables, add `airframe_types.simbrief_airframe_id`, and drop `passenger_capacity`, `cargo_capacity_lbs`, `capacity` and `capacity_unit`. Existing PIREPs and bookings keep their aircraft name, passenger count or cargo carried, and flight type. After upgrading, open **Fleet** and use **Fetch from SimBrief** on each airframe to save its variant ID and confirm its weight unit, range and cruise speed. The v0.6.0 migration adds an optional `airframe_type_id` to events so an event can name one aircraft; leave it blank to allow any suitable aircraft. Custom flights now get sequential flight numbers from the airline code (`<ICAO>1`, `<ICAO>2`, and so on). The v0.7.0 release has no new migrations: it adds **Maintenance** buttons on **Settings** to run database migrations and clear caches from the admin panel. Earlier migrations unify administrator and pilot accounts (v1.2.0), add Destination of the Month (v1.1.0) and add the airframe classes schema. A fresh install with the browser installer runs all migrations automatically.
 
 ## Releases
 
-Versioned release archives are on the [Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) page. Versions start at v0.1; features and breaking changes advance the minor number, and fixes advance the patch number. v0.6.0 is the release after v0.5.0. v0.5.0 is the release after v1.3.1. Each release includes:
+Versioned release archives are on the [Releases](https://github.com/OhMyRedbeard/RBVAMS/releases) page. Versions start at v0.1; features and breaking changes advance the minor number, and fixes advance the patch number. v0.7.0 is the release after v0.6.0. v0.6.0 is the release after v0.5.0. v0.5.0 is the release after v1.3.1. Each release includes:
 
 - `rbvams-vX.Y.Z.zip` — the complete installable archive, with `vendor/` and `public/build` inside. Use the same installation steps as above.
 - `rbvams-vX.Y.Z.zip.sha256` — the SHA-256 checksum for the zip.
@@ -145,11 +147,11 @@ The archive contains a `VERSION` file with the release tag.
 Maintainers publish a release by pushing a version tag:
 
 ```bash
-git tag v0.6.0
-git push origin v0.6.0
+git tag v0.7.0
+git push origin v0.7.0
 ```
 
-The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v0.6.0.zip` and its checksum, and creates a GitHub Release with both files attached.
+The release workflow in `.github/workflows/release.yml` runs the tests, rebuilds the front end, installs production PHP packages, builds `dist/rbvams-v0.7.0.zip` and its checksum, and creates a GitHub Release with both files attached.
 
 To build an archive on your machine, run:
 
@@ -157,7 +159,7 @@ To build an archive on your machine, run:
 composer install --no-dev --optimize-autoloader
 npm ci
 npm run build
-./scripts/build-release.sh v0.6.0
+./scripts/build-release.sh v0.7.0
 ```
 
 The zip and checksum are written to `dist/`. Build local releases from a clean, tagged commit. Run `composer install` again when you want the test and development packages back.

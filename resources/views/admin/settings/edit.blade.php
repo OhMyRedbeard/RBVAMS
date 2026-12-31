@@ -100,4 +100,34 @@
             </form>
         </div>
     </div>
+
+    <div class="adm-card adm-form-narrow mt-3" id="maintenance">
+        <div class="adm-card-head">
+            <div>
+                <h3 class="adm-card-title">Maintenance</h3>
+                <p class="adm-card-sub">Run database updates and clear caches without a terminal.</p>
+            </div>
+        </div>
+        <div class="adm-card-body">
+            <div class="adm-decision-box mb-3">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                Run migrations after you replace the files with a new release. Back up your database first.
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <form method="POST" action="{{ route('admin.maintenance.migrate') }}" onsubmit="return confirm('Run any pending database migrations now? Back up your database first.');">
+                    @csrf
+                    <button type="submit" class="btn adm-btn-primary">
+                        <i class="bi bi-database-gear" aria-hidden="true"></i> Run database migrations
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('admin.maintenance.clear-caches') }}">
+                    @csrf
+                    <button type="submit" class="btn adm-btn-outline">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Clear caches
+                    </button>
+                </form>
+            </div>
+            <div class="form-text mt-2">Clear caches if styles, pages or settings look out of date after an update. This does not delete your data.</div>
+        </div>
+    </div>
 @endsection
