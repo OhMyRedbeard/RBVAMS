@@ -56,6 +56,8 @@ body.adm-body {
 
 .adm-sidebar {
     --bs-offcanvas-width: 268px;
+    display: flex;
+    flex-direction: column;
     width: 268px !important;
     border: 0 !important;
     /* Bootstrap's responsive offcanvas sets background-color: transparent at
@@ -64,6 +66,7 @@ body.adm-body {
         radial-gradient(420px 260px at 0% 100%, rgba(200, 16, 46, 0.22), transparent 70%),
         var(--adm-sidebar) !important;
     color: var(--adm-sidebar-text);
+    overflow: hidden;
 }
 
 @media (min-width: 992px) {
@@ -72,6 +75,7 @@ body.adm-body {
         inset: 0 auto 0 0 !important;
         z-index: 1035;
         height: 100vh;
+        height: 100dvh;
     }
 
     .adm-main {
@@ -81,14 +85,18 @@ body.adm-body {
 }
 
 .adm-sidebar .offcanvas-header {
+    flex: none;
     align-items: center;
     padding: 1.35rem 1.3rem 0.9rem;
 }
 
 .adm-sidebar .offcanvas-body {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    min-height: 0;
     padding: 0 0 1.2rem;
+    overflow: hidden;
 }
 
 .adm-brand {
@@ -135,10 +143,13 @@ body.adm-body {
 
 .adm-nav {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 0.12rem;
+    min-height: 0;
     padding: 0.35rem 0.85rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .adm-nav-label {
@@ -202,6 +213,7 @@ body.adm-body {
 }
 
 .adm-sidebar-foot {
+    flex: none;
     margin-top: auto;
     padding: 1rem 1.35rem 0;
 }
